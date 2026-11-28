@@ -109,6 +109,7 @@ final class BookingResource extends BaseResource
                     $fail(__('validation.in', ['attribute' => $attribute]));
                 }
             })
+            ->dehydrateStateUsing(static fn (mixed $state): mixed => is_string($state) ? strtolower($state) : $state)
             ->searchable()
             ->native(false)
             ->visible(static fn (): bool => $campaign ? $integration()->offersCampaigns() : $integration()->offersGameTables());

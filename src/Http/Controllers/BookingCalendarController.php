@@ -22,7 +22,6 @@ final class BookingCalendarController extends Controller
 {
     public function __construct(
         private readonly BookableResourceRepositoryInterface $resourceRepository,
-        private readonly BookingFieldConfigServiceInterface $fieldConfigService,
         private readonly OperatingScheduleRepositoryInterface $scheduleRepository,
         private readonly SeoMetadataFactoryInterface $seo,
         private readonly BookingSettingsReader $settingsReader,
@@ -33,14 +32,17 @@ final class BookingCalendarController extends Controller
         $user = $request->user();
         $resources = $this->resourceRepository->getActive();
 
+        // Resolved on each call: the service holds scoped ones, and the route keeps its controller
+        $fieldConfigService = app(BookingFieldConfigServiceInterface::class);
+
         $resourceDtos = array_map(
-            function ($r) use ($user) {
+            function ($r) use ($user, $fieldConfigService) {
                 $schedule = $this->scheduleRepository->findByResource($r->id);
                 $schedulingMode = $schedule?->schedulingMode->value ?? 'time_slots';
                 $minConsecutiveSlots = $schedule->minConsecutiveSlots ?? 1;
                 $maxConsecutiveSlots = $schedule->maxConsecutiveSlots ?? 4;
 
-                $visibleFields = $this->fieldConfigService->getVisibleFields($r->id->value, $user);
+                $visibleFields = $fieldConfigService->getVisibleFields($r->id->value, $user);
                 $fieldDefs = array_map(
                     fn ($f) => FieldDefinitionResponseDTO::fromConfig($f)->toArray(),
                     $visibleFields,

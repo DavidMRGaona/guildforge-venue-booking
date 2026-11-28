@@ -26,9 +26,7 @@ final class BookingApiController extends Controller
     public function __construct(
         private readonly BookingQueryServiceInterface $queryService,
         private readonly BookingEligibilityServiceInterface $eligibilityService,
-        private readonly BookingFieldConfigServiceInterface $fieldConfigService,
         private readonly BookableResourceRepositoryInterface $resourceRepository,
-        private readonly ModuleIntegrationServiceInterface $moduleIntegration,
         private readonly AuthorizationServiceInterface $authorization,
     ) {}
 
@@ -115,7 +113,8 @@ final class BookingApiController extends Controller
         );
         $resourceName = $resource->name ?? '';
 
-        $visibleFieldKeys = $this->fieldConfigService->getVisibleFieldKeys($dto->resourceId, $user);
+        // Resolved on each call: these services hold scoped ones, and the route keeps its controller
+        $visibleFieldKeys = app(BookingFieldConfigServiceInterface::class)->getVisibleFieldKeys($dto->resourceId, $user);
 
         $associationKeys = ['game_table_id', 'campaign_id', 'tournament_id'];
 
@@ -145,7 +144,7 @@ final class BookingApiController extends Controller
         // The association is named only when its setting shows it to this viewer (the field is
         // among the visible ones) and the module that owns it shows the record to this viewer
         $gameTableName = $dto->gameTableId !== null && in_array(BookingFieldConfig::GAME_TABLE_KEY, $visibleFieldKeys, true)
-            ? $this->moduleIntegration->getGameTableNameVisibleTo($dto->gameTableId, $user)
+            ? app(ModuleIntegrationServiceInterface::class)->getGameTableNameVisibleTo($dto->gameTableId, $user)
             : null;
 
         if ($gameTableName !== null) {
@@ -153,7 +152,7 @@ final class BookingApiController extends Controller
         }
 
         $campaignName = $dto->campaignId !== null && in_array(BookingFieldConfig::CAMPAIGN_KEY, $visibleFieldKeys, true)
-            ? $this->moduleIntegration->getCampaignNameVisibleTo($dto->campaignId, $user)
+            ? app(ModuleIntegrationServiceInterface::class)->getCampaignNameVisibleTo($dto->campaignId, $user)
             : null;
 
         if ($campaignName !== null) {
