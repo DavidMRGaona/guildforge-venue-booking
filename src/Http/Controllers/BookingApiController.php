@@ -113,7 +113,7 @@ final class BookingApiController extends Controller
         );
         $resourceName = $resource->name ?? '';
 
-        // Resolved on each call: these services hold scoped ones, and the route keeps its controller
+        // Resolved on each call: ModuleIntegrationService is scoped (and the field service holds it), and the route keeps its controller
         $visibleFieldKeys = app(BookingFieldConfigServiceInterface::class)->getVisibleFieldKeys($dto->resourceId, $user);
 
         $associationKeys = ['game_table_id', 'campaign_id', 'tournament_id'];

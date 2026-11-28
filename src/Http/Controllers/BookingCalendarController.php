@@ -32,7 +32,7 @@ final class BookingCalendarController extends Controller
         $user = $request->user();
         $resources = $this->resourceRepository->getActive();
 
-        // Resolved on each call: the service holds scoped ones, and the route keeps its controller
+        // Resolved on each call: the service holds the scoped ModuleIntegrationService, and the route keeps its controller
         $fieldConfigService = app(BookingFieldConfigServiceInterface::class);
 
         $resourceDtos = array_map(

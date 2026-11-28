@@ -53,7 +53,7 @@ final class BookingController extends Controller
 
         $rawFieldValues = $validated['field_values'] ?? [];
 
-        // Resolved on each call: the service holds scoped ones, and the route keeps its controller
+        // Resolved on each call: the service holds the scoped ModuleIntegrationService, and the route keeps its controller
         $fieldConfigs = app(BookingFieldConfigServiceInterface::class)->getVisibleFields($validated['resource_id'], $user);
         $fieldConfigsByKey = [];
         foreach ($fieldConfigs as $config) {

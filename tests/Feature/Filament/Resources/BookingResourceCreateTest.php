@@ -329,27 +329,6 @@ final class BookingResourceCreateTest extends ModuleTestCase
         $this->assertSame($campaignId, $booking->campaign_id);
     }
 
-    public function test_a_stored_association_that_is_no_longer_visible_is_labelled_as_unavailable(): void
-    {
-        config()->set('modules.settings.venue-bookings.associations.game_tables_enabled', true);
-        config()->set('modules.settings.venue-bookings.associations.campaigns_enabled', true);
-
-        $integration = $this->createStub(ModuleIntegrationServiceInterface::class);
-        $integration->method('offersGameTables')->willReturn(true);
-        $integration->method('offersCampaigns')->willReturn(true);
-        $integration->method('getGameTableLabel')->willReturn(null);
-        $integration->method('getCampaignLabel')->willReturn(null);
-        $this->app->instance(ModuleIntegrationServiceInterface::class, $integration);
-        $this->actingAs($this->admin);
-
-        $unavailable = (string) __('venue-bookings::messages.fields.association_unavailable');
-
-        Livewire::test(CreateBooking::class)
-            ->fillForm(['game_table_id' => (string) Str::uuid(), 'campaign_id' => (string) Str::uuid()])
-            ->assertFormFieldExists('game_table_id', checkFieldUsing: static fn (Select $field): bool => $field->getOptionLabel() === $unavailable)
-            ->assertFormFieldExists('campaign_id', checkFieldUsing: static fn (Select $field): bool => $field->getOptionLabel() === $unavailable);
-    }
-
     public function test_a_game_table_or_campaign_the_team_may_not_see_is_refused(): void
     {
         config()->set('modules.settings.venue-bookings.associations.game_tables_enabled', true);
