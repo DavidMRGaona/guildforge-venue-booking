@@ -101,7 +101,7 @@ final class BookingResource extends BaseResource
                 return $titleFor($value) ?? (is_string($unavailable) ? $unavailable : null);
             })
             ->rule(static fn (?BookingModel $record): \Closure => static function (string $attribute, mixed $value, \Closure $fail) use ($titleFor, $stored, $record): void {
-                if ($value === null || $value === '' || $value === $stored($record)) {
+                if ($value === null || $value === '' || (is_string($value) && strtolower($value) === strtolower((string) $stored($record)))) {
                     return;
                 }
 
@@ -109,6 +109,7 @@ final class BookingResource extends BaseResource
                     $fail(__('validation.in', ['attribute' => $attribute]));
                 }
             })
+            ->dehydrateStateUsing(static fn (mixed $state): mixed => is_string($state) ? strtolower($state) : $state)
             ->searchable()
             ->native(false)
             ->visible(static fn (): bool => $campaign ? $integration()->offersCampaigns() : $integration()->offersGameTables());

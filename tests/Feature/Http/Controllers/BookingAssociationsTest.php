@@ -110,6 +110,26 @@ final class BookingAssociationsTest extends ModuleTestCase
         $this->assertSame([], $booking->field_values ?? []);
     }
 
+    public function test_ids_offered_in_capitals_are_stored_in_lower_case(): void
+    {
+        $integration = $this->createStub(ModuleIntegrationServiceInterface::class);
+        $integration->method('isGameTablesModuleAvailable')->willReturn(true);
+        $integration->method('offersGameTables')->willReturn(true);
+        $integration->method('offersCampaigns')->willReturn(true);
+        $integration->method('getUserGameTables')->willReturn([['id' => strtoupper(self::TABLE_ID), 'label' => 'La tumba de los horrores']]);
+        $integration->method('getUserCampaigns')->willReturn([['id' => strtoupper(self::CAMPAIGN_ID), 'label' => 'La maldición de Strahd, martes']]);
+        $this->app->instance(ModuleIntegrationServiceInterface::class, $integration);
+
+        $this->book(['field_values' => [
+            'game_table_id' => strtoupper(self::TABLE_ID),
+            'campaign_id' => strtoupper(self::CAMPAIGN_ID),
+        ]])->assertRedirect(route('bookings.my-bookings'));
+
+        $booking = BookingModel::query()->sole();
+        $this->assertSame(self::TABLE_ID, $booking->game_table_id);
+        $this->assertSame(self::CAMPAIGN_ID, $booking->campaign_id);
+    }
+
     public function test_the_title_of_a_game_table_or_tournament_is_refused(): void
     {
         $this->book(['field_values' => ['game_table_id' => 'La tumba de los horrores', 'tournament_id' => 'Torneo de primavera']])

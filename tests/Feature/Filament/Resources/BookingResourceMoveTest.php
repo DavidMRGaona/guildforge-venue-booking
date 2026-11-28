@@ -6,6 +6,7 @@ namespace Modules\VenueBookings\Tests\Feature\Filament\Resources;
 
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Carbon\CarbonImmutable;
+use Filament\Forms\Components\Select;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
@@ -298,6 +299,35 @@ final class BookingResourceMoveTest extends ModuleTestCase
             ->assertHasFormErrors(['game_table_id']);
 
         $this->assertSame($gone, BookingModel::query()->findOrFail($booking)->game_table_id);
+    }
+
+    public function test_a_stored_association_is_named_by_its_title_or_as_no_longer_available(): void
+    {
+        $seenTable = (string) Str::uuid();
+        $goneTable = (string) Str::uuid();
+        $seenCampaign = (string) Str::uuid();
+        $goneCampaign = (string) Str::uuid();
+        $integration = $this->createStub(ModuleIntegrationServiceInterface::class);
+        $integration->method('isGameTablesModuleAvailable')->willReturn(true);
+        $integration->method('offersGameTables')->willReturn(true);
+        $integration->method('offersCampaigns')->willReturn(true);
+        $integration->method('getGameTableLabel')->willReturnCallback(static fn (string $id): ?string => $id === $seenTable ? 'La tumba de los horrores' : null);
+        $integration->method('getCampaignLabel')->willReturnCallback(static fn (string $id): ?string => $id === $seenCampaign ? 'La maldición de Strahd' : null);
+        $this->app->instance(ModuleIntegrationServiceInterface::class, $integration);
+        $unavailable = (string) __('venue-bookings::messages.fields.association_unavailable');
+        $first = $this->createBookingOf($this->member, '2026-03-16', '10:00', '12:00');
+        $second = $this->createBookingOf($this->member, '2026-03-17', '10:00', '12:00');
+        BookingModel::query()->whereKey($first)->update(['game_table_id' => $seenTable, 'campaign_id' => $seenCampaign]);
+        BookingModel::query()->whereKey($second)->update(['game_table_id' => $goneTable, 'campaign_id' => $goneCampaign]);
+        $this->actingAs($this->admin);
+
+        Livewire::test(EditBooking::class, ['record' => $first])
+            ->assertFormFieldExists('game_table_id', checkFieldUsing: static fn (Select $field): bool => $field->getOptionLabel() === 'La tumba de los horrores')
+            ->assertFormFieldExists('campaign_id', checkFieldUsing: static fn (Select $field): bool => $field->getOptionLabel() === 'La maldición de Strahd');
+
+        Livewire::test(EditBooking::class, ['record' => $second])
+            ->assertFormFieldExists('game_table_id', checkFieldUsing: static fn (Select $field): bool => $field->getOptionLabel() === $unavailable)
+            ->assertFormFieldExists('campaign_id', checkFieldUsing: static fn (Select $field): bool => $field->getOptionLabel() === $unavailable);
     }
 
     private function createResource(string $slug, string $status = 'active'): BookableResourceModel

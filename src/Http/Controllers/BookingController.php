@@ -38,7 +38,6 @@ final class BookingController extends Controller
     public function __construct(
         private readonly BookingServiceInterface $bookingService,
         private readonly BookingQueryServiceInterface $queryService,
-        private readonly BookingFieldConfigServiceInterface $fieldConfigService,
         private readonly SeoMetadataFactoryInterface $seo,
     ) {}
 
@@ -54,7 +53,8 @@ final class BookingController extends Controller
 
         $rawFieldValues = $validated['field_values'] ?? [];
 
-        $fieldConfigs = $this->fieldConfigService->getVisibleFields($validated['resource_id'], $user);
+        // Resolved on each call: the service holds the scoped ModuleIntegrationService, and the route keeps its controller
+        $fieldConfigs = app(BookingFieldConfigServiceInterface::class)->getVisibleFields($validated['resource_id'], $user);
         $fieldConfigsByKey = [];
         foreach ($fieldConfigs as $config) {
             $fieldConfigsByKey[$config->key] = $config;
@@ -65,8 +65,10 @@ final class BookingController extends Controller
         $associationId = static fn (string $key): mixed => isset($fieldConfigsByKey[$key])
             ? ($rawFieldValues[$key] ?? null)
             : null;
-        $gameTableId = $associationId(BookingFieldConfig::GAME_TABLE_KEY);
-        $campaignId = $associationId(BookingFieldConfig::CAMPAIGN_KEY);
+        // Stored in lower case, as the keys are (the lookup also accepts them in capitals)
+        $lowered = static fn (mixed $id): mixed => is_string($id) ? strtolower($id) : $id;
+        $gameTableId = $lowered($associationId(BookingFieldConfig::GAME_TABLE_KEY));
+        $campaignId = $lowered($associationId(BookingFieldConfig::CAMPAIGN_KEY));
         $tournamentId = $associationId(BookingFieldConfig::TOURNAMENT_KEY);
         unset(
             $rawFieldValues[BookingFieldConfig::GAME_TABLE_KEY],
