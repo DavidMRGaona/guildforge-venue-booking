@@ -10,6 +10,7 @@ use App\Infrastructure\Persistence\Eloquent\Models\RoleModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Str;
 use Modules\VenueBookings\Application\DTOs\CancelBookingDTO;
 use Modules\VenueBookings\Application\DTOs\CreateBookingDTO;
@@ -195,7 +196,7 @@ final class BookingUsageEventsTest extends ModuleTestCase
         $usage = $this->fakeUsageEvents();
         $this->storedBooking($this->user, 'pending', '2026-11-01');
 
-        $this->artisan('venue-bookings:expire-past-pending')->assertSuccessful();
+        $this->assertSame(0, Artisan::call('venue-bookings:expire-past-pending'));
 
         $usage->assertRecorded('venue-bookings.booking.expired', []);
         $usage->assertNothingUndeclared();

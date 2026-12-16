@@ -28,7 +28,7 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-function mountPage() {
+function mountPage(): ReturnType<typeof mount> {
     return mount(Index, {
         props: {
             resources: [space(SPACE_ID, 'sala-grande'), space(OTHER_ID, 'sala-pequena')],
@@ -75,7 +75,7 @@ describe('the view filter', () => {
 });
 
 describe('BookingCalendar views', () => {
-    function mountCalendar() {
+    function mountCalendar(): { wrapper: ReturnType<typeof mount>; draw: (type: string) => void } {
         const wrapper = mount(BookingCalendar, {
             props: { resourceId: 'resource-1', minDate: '2026-11-09' },
         });
