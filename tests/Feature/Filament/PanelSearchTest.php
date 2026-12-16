@@ -67,9 +67,11 @@ final class PanelSearchTest extends ModuleTestCase
             'status' => 'pending',
         ]);
 
+        $this->assertFalse(BookingResource::canGloballySearch());
+
         $bookingUrls = array_filter(
             $this->search((string) $booker->name),
-            static fn (GlobalSearchResult $result): bool => str_starts_with((string) $result->url, BookingResource::getUrl('index')),
+            static fn (GlobalSearchResult $result): bool => str_starts_with($result->url, BookingResource::getUrl('index')),
         );
 
         $this->assertSame([], array_values($bookingUrls));
