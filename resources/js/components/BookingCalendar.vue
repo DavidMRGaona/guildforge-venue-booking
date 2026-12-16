@@ -118,6 +118,16 @@ const VIEW_NAMES: Record<string, CalendarView> = {
 // view) and the view buttons (another one). Only a different view than the last drawn is a switch.
 let lastViewType: string | null = null;
 
+// A new space rebuilds the calendar (it is keyed by it), which starts again on the month: that first
+// draw is not a switch, so forget the last view before the new calendar draws. Sync, to run before it.
+watch(
+    () => props.resourceId,
+    () => {
+        lastViewType = null;
+    },
+    { flush: 'sync' }
+);
+
 const handleDatesSet = (info: { view: { type: string } }): void => {
     const previous = lastViewType;
     lastViewType = info.view.type;

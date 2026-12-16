@@ -107,6 +107,19 @@ describe('BookingCalendar views', () => {
         expect(wrapper.emitted('viewChange')).toBeUndefined();
     });
 
+    it('does not tell about the month a rebuilt calendar starts on after the space changes', async () => {
+        const { wrapper, draw } = mountCalendar();
+
+        draw('dayGridMonth');
+        draw('timeGridWeek');
+        expect(wrapper.emitted('viewChange')).toEqual([['week']]);
+
+        await wrapper.setProps({ resourceId: 'resource-2' });
+        draw('dayGridMonth');
+
+        expect(wrapper.emitted('viewChange')).toEqual([['week']]);
+    });
+
     it('tells each switch to another view with its name', () => {
         const { wrapper, draw } = mountCalendar();
 

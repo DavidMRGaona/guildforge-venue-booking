@@ -18,6 +18,7 @@ use Modules\VenueBookings\Application\Services\BookingServiceInterface;
 use Modules\VenueBookings\Console\Commands\ExpirePastPendingBookingsCommand;
 use Modules\VenueBookings\Infrastructure\Persistence\Eloquent\Models\BookableResourceModel;
 use Modules\VenueBookings\Infrastructure\Persistence\Eloquent\Models\BookingModel;
+use Modules\VenueBookings\Infrastructure\Persistence\Eloquent\Models\OperatingScheduleModel;
 use Modules\VenueBookings\Tests\Support\OpensResourceEveryDay;
 use Modules\VenueBookings\VenueBookingsServiceProvider;
 use Tests\Support\Analytics\InteractsWithUsageEvents;
@@ -80,6 +81,28 @@ final class BookingUsageEventsTest extends ModuleTestCase
             'linked' => false,
         ]);
         $usage->assertNothingUndeclared();
+    }
+
+    public function test_a_whole_block_counts_as_one_slot(): void
+    {
+        config()->set('modules.settings.venue-bookings.approval_mode', 'auto_confirm');
+        OperatingScheduleModel::query()->where('resource_id', $this->room->id)->firstOrFail()->update([
+            'scheduling_mode' => 'time_blocks',
+            'day_schedules' => [
+                ['day_of_week' => 1, 'open_time' => '10:00', 'close_time' => '14:00', 'is_enabled' => true, 'label' => 'Mañana'],
+                ['day_of_week' => 1, 'open_time' => '16:00', 'close_time' => '20:00', 'is_enabled' => true, 'label' => 'Tarde'],
+            ],
+        ]);
+        $usage = $this->fakeUsageEvents();
+
+        // Monday 2026-11-16: four hours, one block
+        $this->service()->createBooking($this->dto('2026-11-16', '16:00', '20:00'));
+
+        $usage->assertRecorded('venue-bookings.booking.created', [
+            'slot_bucket' => '1',
+            'status' => 'confirmed',
+            'linked' => false,
+        ]);
     }
 
     public function test_a_booking_awaiting_approval_and_linked_to_a_table_says_so(): void
