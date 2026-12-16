@@ -26,9 +26,9 @@ final class VenueBookingsUsageFiltersTest extends UsageFilterTestCase
         $filters = app(UsageFilterRegistryInterface::class)->forPage('VenueBookings/Index');
 
         $this->assertSame(['month', 'week', 'day'], $filters['view']);
-        $this->assertContains('sala-grande', $filters['space']);
-        $this->assertContains('sala-pequena', $filters['space']);
-        $this->assertNotContains('almacen', $filters['space']);
+        $this->assertContains('sala-grande', $filters['space'] ?? []);
+        $this->assertContains('sala-pequena', $filters['space'] ?? []);
+        $this->assertNotContains('almacen', $filters['space'] ?? []);
         $this->assertEqualsCanonicalizing(['space', 'view'], array_keys($filters));
     }
 
