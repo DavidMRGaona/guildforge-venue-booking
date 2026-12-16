@@ -45,6 +45,8 @@ final class BookableResourceResource extends BaseResource
 
     protected static ?int $navigationSort = 1;
 
+    protected static ?string $recordTitleAttribute = 'name';
+
     public static function getNavigationGroup(): string
     {
         return PanelNavigationGroup::Activities->getLabel();

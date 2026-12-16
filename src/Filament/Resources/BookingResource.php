@@ -49,6 +49,10 @@ final class BookingResource extends BaseResource
 
     protected static ?int $navigationSort = 30;
 
+    // A booking has no name of its own and who books is personal data: it stays out of the
+    // panel search on purpose (the list still searches by space and person).
+    protected static bool $isGloballySearchable = false;
+
     public static function getNavigationGroup(): string
     {
         return PanelNavigationGroup::Activities->getLabel();

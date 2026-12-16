@@ -143,8 +143,10 @@ final class PanelModelLabelsTest extends ModuleTestCase
         $this->app->setLocale($locale);
         $space = $this->space();
 
+        // A space declares its name as the record title (panel search, venue-bookings#179), so the
+        // dialog names the record, as Filament does, instead of the model label.
         $this->assertSame(
-            $verb.' '.($locale === 'es' ? 'espacio reservable' : 'bookable space'),
+            $verb.' '.$space->name,
             $this->deleteHeading(EditBookableResource::class, $space->getRouteKey()),
         );
     }
