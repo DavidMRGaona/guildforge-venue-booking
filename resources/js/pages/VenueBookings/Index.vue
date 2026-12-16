@@ -4,6 +4,7 @@ import { ref, computed, watch, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Link } from '@inertiajs/vue3';
 import HelpLink from '@/components/knowledge/HelpLink.vue';
+import { trackFilter } from '@/utils/analytics';
 import { useFlashMessages } from '@/composables/useFlashMessages';
 import { useAuth } from '@/composables/useAuth';
 import { useVerificationGate } from '@/composables/useVerificationGate';
@@ -12,6 +13,7 @@ import type {
     BookingDetail,
     BookingSlot,
     BookingEligibility,
+    CalendarView,
 } from '../../types/bookings';
 import ResourceSelector from '../../components/ResourceSelector.vue';
 import ResourceDetails from '../../components/ResourceDetails.vue';
@@ -128,7 +130,19 @@ watch(currentResourceId, () => {
 
 // Methods
 function onResourceSelect(id: string): void {
+    if (id === currentResourceId.value) return;
+
     currentResourceId.value = id;
+
+    // Usage analytics: the space is reported by its slug, never by its id
+    const slug = props.resources.find((resource) => resource.id === id)?.slug;
+    if (slug) {
+        trackFilter('space', slug);
+    }
+}
+
+function onViewChange(view: CalendarView): void {
+    trackFilter('view', view);
 }
 
 async function onDateSelect(date: string): Promise<void> {
@@ -279,6 +293,7 @@ async function onEventSelect(bookingId: string): Promise<void> {
                 :min-date="today"
                 @date-select="onDateSelect"
                 @event-select="onEventSelect"
+                @view-change="onViewChange"
             />
 
             <!-- Date selection prompt -->

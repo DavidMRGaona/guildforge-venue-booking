@@ -119,3 +119,6 @@ export interface BookingDetail {
     user_name?: string;
     admin_notes?: string;
 }
+
+/** The calendar's views, as the usage analytics names them. */
+export type CalendarView = 'month' | 'week' | 'day';

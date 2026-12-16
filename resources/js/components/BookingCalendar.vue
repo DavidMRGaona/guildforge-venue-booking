@@ -19,7 +19,7 @@ import type {
     EventInput,
     EventSourceFuncInfo,
 } from '@fullcalendar/vue3';
-import type { BookingCalendarEvent, BookingTooltipData } from '../types/bookings';
+import type { BookingCalendarEvent, BookingTooltipData, CalendarView } from '../types/bookings';
 import BookingTooltip from './BookingTooltip.vue';
 import { VENUE_TIMEZONE } from '@/utils/datetime';
 
@@ -34,6 +34,8 @@ const props = defineProps<Props>();
 const emit = defineEmits<{
     dateSelect: [date: string];
     eventSelect: [bookingId: string];
+    /** The person switched to another view (never the first one drawn, nor ‹ ›). */
+    viewChange: [view: CalendarView];
 }>();
 
 const { t } = useI18n();
@@ -106,6 +108,36 @@ const fetchEvents = async (
     }
 };
 
+const VIEW_NAMES: Record<string, CalendarView> = {
+    dayGridMonth: 'month',
+    timeGridWeek: 'week',
+    timeGridDay: 'day',
+};
+
+// FullCalendar tells every range it draws: the first one when it mounts, then ‹ › and «Hoy» (same
+// view) and the view buttons (another one). Only a different view than the last drawn is a switch.
+let lastViewType: string | null = null;
+
+// A new space rebuilds the calendar (it is keyed by it), which starts again on the month: that first
+// draw is not a switch, so forget the last view before the new calendar draws. Sync, to run before it.
+watch(
+    () => props.resourceId,
+    () => {
+        lastViewType = null;
+    },
+    { flush: 'sync' }
+);
+
+const handleDatesSet = (info: { view: { type: string } }): void => {
+    const previous = lastViewType;
+    lastViewType = info.view.type;
+
+    const view = VIEW_NAMES[info.view.type];
+    if (previous !== null && previous !== info.view.type && view !== undefined) {
+        emit('viewChange', view);
+    }
+};
+
 const handleDateClick = (info: DateClickInfo): void => {
     emit('dateSelect', info.dateStr.slice(0, 10));
 };
@@ -156,6 +188,7 @@ const calendarOptions = computed<CalendarOptions>(() => ({
     validRange: { start: props.minDate },
     locale: calendarLocale.value,
     events: fetchEvents,
+    datesSet: handleDatesSet,
     dateClick: handleDateClick,
     eventClick: handleEventClick,
     eventMouseEnter: handleMouseEnter,
