@@ -23,7 +23,7 @@ Sistema de reservas del local para gestionar espacios y horarios, con calendario
 
 ## Requisitos
 
-- GuildForge core `^3.92.0` (registros enlazables con lo que organiza cada persona, para las mesas y campañas de una reserva; antes, contrato de actividad para los logros; ajustes del módulo solo en su página del clúster «Configuración»; peticiones de módulos en las propuestas de evento; centro de avisos con `forgetActor()` al anonimizar; base de conocimiento con guías y botones con parámetros; almacenamiento de fechas en UTC y zona horaria de visualización; avisos solo a cargos activos)
+- GuildForge core `^3.105.0` (eventos y filtros de uso para la analítica del sitio; antes, registros enlazables con lo que organiza cada persona, para las mesas y campañas de una reserva; antes, contrato de actividad para los logros; ajustes del módulo solo en su página del clúster «Configuración»; peticiones de módulos en las propuestas de evento; centro de avisos con `forgetActor()` al anonimizar; base de conocimiento con guías y botones con parámetros; almacenamiento de fechas en UTC y zona horaria de visualización; avisos solo a cargos activos)
 - PHP >= 8.5, Laravel >= 13, Filament 5
 
 El core rechaza el módulo si no se cumplen (`module.json` → `requires`).
@@ -257,6 +257,25 @@ Cada cambio que toca los hechos de una reserva se publica con `ActivityRecorded`
 **Zona horaria del local.** El instante de cada hecho es el fin de la reserva leído en la zona del local (el ajuste *Zona horaria* o, si está vacío, la de visualización del sitio). Si se cambia esa zona, los instantes ya leídos no se mueven solos: **tras cambiarla, recalcula los logros** desde el módulo de logros. Solo cambia la hora de cada hecho, no cuántas reservas hay. No se republica automáticamente porque la zona de visualización se cambia en los ajustes del sitio, fuera de este módulo, y un aviso desde la página de ajustes del módulo no cubriría ese caso.
 
 No hay anunciador diario: nada pasa a completada solo por el paso del tiempo, es la tarea horaria la que escribe el estado y esa escritura es la que se avisa.
+
+## Analítica de uso
+
+El módulo cuenta qué se usa de verdad en la analítica de uso del core (eventos de uso declarados con `registerUsageEvents()` y filtros con `registerUsageFilters()`, core ≥ 3.105). No sale nada de quién reserva, qué espacio ni por qué: solo valores cerrados, tramos y sí o no. Lo que se hace desde el panel ya lo cuentan los eventos automáticos `panel.*` del core, así que aquí no se repite.
+
+### Eventos (servidor, tras confirmar la transacción)
+
+| Evento | Cuándo | Propiedades |
+|--------|--------|-------------|
+| `venue-bookings.booking.created` | Una reserva hecha desde la web (`BookingService::createBooking()`). No la del panel, ni la que crea la aprobación de una propuesta de evento | `slot_bucket` (tramo de franjas cubiertas: `1`, `2-5`, `6-20`, `21+`; en modo bloques, 1), `status` (`pending` o `confirmed`, el estado inicial), `linked` (sí o no: hay una mesa, campaña o torneo enlazado; nunca cuál) |
+| `venue-bookings.booking.cancelled` | Una cancelación desde la web (`BookingService::cancelBooking()`). No la del panel | `by` (`owner` si cancela quien la hizo; `staff` si alguien con `bookings.cancel_any` cancela la de otra persona), `was_confirmed` (sí o no). Nunca el motivo |
+| `venue-bookings.booking.expired` | Una reserva pendiente caduca al terminar sin que nadie la aprobara (`venue-bookings:expire-past-pending`) | Ninguna. Se registra como el sistema |
+
+Cambiar el nombre o el significado de un evento es un cambio de API para quien construye informes sobre ellos.
+
+### Filtros de `VenueBookings/Index`
+
+- `space`: los slugs de los espacios activos. El navegador manda el slug (la página lo traduce desde el id del espacio), nunca el id. Se informa al elegir otro espacio, no al dibujar la página.
+- `view`: `month`, `week` o `day`. Se informa solo al cambiar de vista en el calendario, no al dibujar la primera ni al avanzar o retroceder con ‹ ›.
 
 ## Permisos
 

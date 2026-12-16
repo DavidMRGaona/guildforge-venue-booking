@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Modules\VenueBookings;
 
 use App\Application\Activity\Contracts\ActivitySourceInterface;
+use App\Application\Analytics\DTOs\UsageEventDefinitionDTO;
+use App\Application\Analytics\DTOs\UsageFilterDTO;
 use App\Application\Authorization\Services\AuthorizationServiceInterface;
 use App\Application\Knowledge\Contracts\KnowledgeCapabilityInterface;
 use App\Application\Mail\DTOs\MailCategoryDTO;
@@ -49,6 +51,7 @@ use Modules\VenueBookings\Filament\Widgets\TodayBookingsWidget;
 use Modules\VenueBookings\Filament\Widgets\UpcomingBookingsWidget;
 use Modules\VenueBookings\Infrastructure\Activity\AnnouncesActivityChanges;
 use Modules\VenueBookings\Infrastructure\Activity\BookingActivitySource;
+use Modules\VenueBookings\Infrastructure\Analytics\VenueBookingsUsageEvents;
 use Modules\VenueBookings\Infrastructure\Knowledge\CancelsOwnBookingsCapability;
 use Modules\VenueBookings\Infrastructure\Listeners\NotifyMemberOnBookingReceived;
 use Modules\VenueBookings\Infrastructure\Listeners\NotifyOnBookingCancelled;
@@ -200,6 +203,26 @@ final class VenueBookingsServiceProvider extends ModuleServiceProvider
     public function registerActivitySources(): array
     {
         return [BookingActivitySource::class];
+    }
+
+    /**
+     * What the module reports to the usage analytics (core >= 3.105, core#943).
+     *
+     * @return list<UsageEventDefinitionDTO>
+     */
+    public function registerUsageEvents(): array
+    {
+        return VenueBookingsUsageEvents::definitions();
+    }
+
+    /**
+     * The filters of the booking page (core >= 3.105, core#944): the space, by slug, and the view.
+     *
+     * @return list<UsageFilterDTO>
+     */
+    public function registerUsageFilters(): array
+    {
+        return VenueBookingsUsageEvents::filters();
     }
 
     private function registerCommands(): void

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\VenueBookings\Tests\Integration\Infrastructure\Services;
 
+use App\Application\Analytics\Services\UsagePublisherInterface;
 use App\Application\Authorization\Services\AuthorizationServiceInterface;
 use App\Infrastructure\Persistence\Eloquent\Models\PermissionModel;
 use App\Infrastructure\Persistence\Eloquent\Models\RoleModel;
@@ -1266,6 +1267,7 @@ final class BookingServiceTest extends TestCase
             $rules,
             new EloquentBookableResourceRepository,
             $lock,
+            app(UsagePublisherInterface::class),
         );
     }
 

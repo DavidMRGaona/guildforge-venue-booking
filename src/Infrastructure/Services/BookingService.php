@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\VenueBookings\Infrastructure\Services;
 
+use App\Application\Analytics\Services\UsagePublisherInterface;
 use App\Application\Authorization\Services\AuthorizationServiceInterface;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Carbon\CarbonImmutable;
@@ -39,6 +40,7 @@ use Modules\VenueBookings\Domain\ValueObjects\BookableResourceId;
 use Modules\VenueBookings\Domain\ValueObjects\BookingFieldValue;
 use Modules\VenueBookings\Domain\ValueObjects\BookingId;
 use Modules\VenueBookings\Domain\ValueObjects\TimeRange;
+use Modules\VenueBookings\Infrastructure\Analytics\VenueBookingsUsageEvents;
 
 final readonly class BookingService implements BookingServiceInterface
 {
@@ -51,6 +53,7 @@ final readonly class BookingService implements BookingServiceInterface
         private BookingRules $rules,
         private BookableResourceRepositoryInterface $resourceRepository,
         private BookingLockInterface $lock,
+        private UsagePublisherInterface $usage,
     ) {}
 
     public function createBooking(CreateBookingDTO $dto): BookingResponseDTO
@@ -60,7 +63,16 @@ final readonly class BookingService implements BookingServiceInterface
         $schedule = $this->scheduleRepository->findByResource(BookableResourceId::fromString($dto->resourceId));
         $date = $schedule?->startDateOf($dto->date, new TimeRange($dto->startTime, $dto->endTime)) ?? $dto->date;
 
-        return $this->create($dto, $date, applySettingsRules: true);
+        $created = $this->create($dto, $date, applySettingsRules: true);
+
+        // Only the website's way of booking: the staff's and the approved events' are not counted
+        $this->usage->record(VenueBookingsUsageEvents::BOOKING_CREATED, [
+            'slot_bucket' => $schedule?->slotsCoveredOn($date, new TimeRange($dto->startTime, $dto->endTime)) ?? 1,
+            'status' => $created->status->value,
+            'linked' => $dto->gameTableId !== null || $dto->campaignId !== null || $dto->tournamentId !== null,
+        ]);
+
+        return $created;
     }
 
     public function createBookingAsStaff(CreateBookingDTO $dto): BookingResponseDTO
@@ -244,7 +256,17 @@ final readonly class BookingService implements BookingServiceInterface
             throw BookingNotCancellableException::withId($dto->bookingId);
         }
 
-        return $this->cancel($booking, $dto->reason);
+        $wasConfirmed = $booking->status === BookingStatus::Confirmed;
+        $cancelled = $this->cancel($booking, $dto->reason);
+
+        // The reason is never sent. Who cancels another person's booking from the website holds
+        // `bookings.cancel_any`; the panel's cancellation is counted by the panel's own events
+        $this->usage->record(VenueBookingsUsageEvents::BOOKING_CANCELLED, [
+            'by' => $dto->userId === $booking->userId ? 'owner' : 'staff',
+            'was_confirmed' => $wasConfirmed,
+        ]);
+
+        return $cancelled;
     }
 
     public function cancelBookingAsStaff(CancelBookingDTO $dto): BookingResponseDTO
@@ -328,6 +350,9 @@ final readonly class BookingService implements BookingServiceInterface
         $this->bookingRepository->save($booking);
 
         BookingExpired::dispatch($booking->id->value, $booking->userId);
+
+        // Done by the hourly task: recorded as the system, with nothing about the booking
+        $this->usage->record(VenueBookingsUsageEvents::BOOKING_EXPIRED);
 
         return BookingResponseDTO::fromEntity($booking);
     }
