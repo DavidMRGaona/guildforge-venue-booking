@@ -337,6 +337,52 @@ return [
             'time' => 'Horario',
             'view_bookings' => 'Ver mis reservas',
         ],
+        'editable' => [
+            'booking_received' => [
+                'label' => 'Reserva recibida',
+                'description' => 'A quien reserva, cuando su reserva queda pendiente de aprobación.',
+            ],
+            'booking_confirmed' => [
+                'label' => 'Reserva confirmada',
+                'description' => 'A quien reserva, cuando su reserva queda confirmada.',
+            ],
+            'booking_moved' => [
+                'label' => 'Reserva modificada',
+                'description' => 'A quien reserva, cuando la gestión cambia el espacio, el día o el horario de su reserva.',
+            ],
+            'booking_reminder' => [
+                'label' => 'Recordatorio de reserva',
+                'description' => 'A quien reserva, unas horas antes de que empiece su reserva.',
+            ],
+            'booking_rejected' => [
+                'label' => 'Reserva rechazada',
+                'description' => 'A quien reserva, cuando la gestión rechaza su reserva pendiente.',
+            ],
+            'booking_cancelled' => [
+                'label' => 'Reserva cancelada',
+                'description' => 'A quien reserva, cuando su reserva se cancela.',
+            ],
+            'placeholders' => [
+                'name' => 'Nombre de quien reserva',
+                'site' => 'Nombre del sitio',
+                'resource' => 'Espacio',
+                'date' => 'Fecha de la reserva',
+                'start_time' => 'Hora de inicio',
+                'end_time' => 'Hora de fin',
+                'bookings_url' => 'Enlace a «Mis reservas»',
+                'previous_resource' => 'Espacio anterior',
+                'previous_date' => 'Fecha anterior',
+                'previous_start_time' => 'Hora de inicio anterior',
+                'previous_end_time' => 'Hora de fin anterior',
+                'reason' => 'Motivo',
+            ],
+            'sample' => [
+                'name' => 'Ana',
+                'resource' => 'Sala principal',
+                'previous_resource' => 'Sala pequeña',
+                'reason' => 'Ese día el local está cerrado.',
+            ],
+        ],
     ],
 
     'permissions' => [

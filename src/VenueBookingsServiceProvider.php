@@ -9,6 +9,7 @@ use App\Application\Analytics\DTOs\UsageEventDefinitionDTO;
 use App\Application\Analytics\DTOs\UsageFilterDTO;
 use App\Application\Authorization\Services\AuthorizationServiceInterface;
 use App\Application\Knowledge\Contracts\KnowledgeCapabilityInterface;
+use App\Application\Mail\Content\Contracts\EditableMailInterface;
 use App\Application\Mail\DTOs\MailCategoryDTO;
 use App\Application\Modules\DTOs\ModuleRouteDTO;
 use App\Application\Modules\DTOs\NavigationItemDTO;
@@ -74,6 +75,12 @@ use Modules\VenueBookings\Infrastructure\Services\CacheBookingLock;
 use Modules\VenueBookings\Infrastructure\Services\ModuleIntegrationService;
 use Modules\VenueBookings\Infrastructure\Services\ProfileBookingsDataProvider;
 use Modules\VenueBookings\Infrastructure\Services\SlotAvailabilityService;
+use Modules\VenueBookings\Notifications\EditableMails\BookingCancelledEditableMail;
+use Modules\VenueBookings\Notifications\EditableMails\BookingConfirmedEditableMail;
+use Modules\VenueBookings\Notifications\EditableMails\BookingMovedEditableMail;
+use Modules\VenueBookings\Notifications\EditableMails\BookingReceivedEditableMail;
+use Modules\VenueBookings\Notifications\EditableMails\BookingRejectedEditableMail;
+use Modules\VenueBookings\Notifications\EditableMails\BookingReminderEditableMail;
 use Modules\VenueBookings\Policies\BookableResourcePolicy;
 use Modules\VenueBookings\Policies\BookingPolicy;
 use WeakMap;
@@ -544,6 +551,24 @@ final class VenueBookingsServiceProvider extends ModuleServiceProvider
                     ->can($user, 'venuebookings:bookings.manage'),
                 site: true,
             ),
+        ];
+    }
+
+    /**
+     * The mails whoever booked receives, which the association may adapt from the panel
+     * (venue-bookings#182). The notice to whoever manages bookings stays as it is.
+     *
+     * @return list<class-string<EditableMailInterface>>
+     */
+    public function registerEditableMails(): array
+    {
+        return [
+            BookingReceivedEditableMail::class,
+            BookingConfirmedEditableMail::class,
+            BookingMovedEditableMail::class,
+            BookingReminderEditableMail::class,
+            BookingRejectedEditableMail::class,
+            BookingCancelledEditableMail::class,
         ];
     }
 }
