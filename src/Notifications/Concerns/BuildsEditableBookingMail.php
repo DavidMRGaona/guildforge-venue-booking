@@ -9,9 +9,9 @@ use App\Application\Mail\Content\Services\EditableMailContentInterface;
 use App\Application\Services\SiteBrandingServiceInterface;
 use App\Domain\Mail\Content\MailContentDocument;
 use App\Notifications\Support\EditableMailMessage;
+use App\Notifications\Support\LiteralMailLine;
 use Closure;
 use Illuminate\Notifications\Messages\MailMessage;
-use Modules\VenueBookings\Notifications\Support\LiteralValueLine;
 
 /**
  * The mail whoever booked receives, with what the association changed from the panel
@@ -55,17 +55,15 @@ trait BuildsEditableBookingMail
         $content = $this->editableContent($editableKey, [...$this->bookingValues(), ...$values]);
         $date = $this->displayDate($this->date);
 
-        $mail = EditableMailMessage::subject(new MailMessage, $content, __("{$lines}.subject", [
+        $mail = LiteralMailLine::greeting(EditableMailMessage::subject(new MailMessage, $content, __("{$lines}.subject", [
             'resource' => $this->resourceName,
             'date' => $date,
-        ]))
-            // @phpstan-ignore argument.type (the greeting is printed with {{ }}, which takes any Htmlable)
-            ->greeting(LiteralValueLine::translated("{$lines}.greeting", ['name' => $this->userName]));
+        ])), "{$lines}.greeting", ['name' => $this->userName]);
 
         EditableMailMessage::body($mail, $content, static fn (MailMessage $mail): MailMessage => $mail
             ->line(__("{$lines}.intro")));
 
-        $mail->line(LiteralValueLine::labelled(__("{$lines}.resource"), $this->resourceName))
+        $mail->line(LiteralMailLine::labelled(__("{$lines}.resource"), $this->resourceName))
             ->line('**'.__("{$lines}.date").':** '.$date)
             ->line('**'.__("{$lines}.time").':** '.$time);
 

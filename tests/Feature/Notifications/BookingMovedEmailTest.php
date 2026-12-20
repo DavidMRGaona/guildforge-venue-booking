@@ -15,7 +15,6 @@ use Modules\VenueBookings\Infrastructure\Persistence\Eloquent\Models\BookableRes
 use Modules\VenueBookings\Infrastructure\Persistence\Eloquent\Models\BookingModel;
 use Modules\VenueBookings\Notifications\BookingMovedNotification;
 use Modules\VenueBookings\Tests\Support\OpensResourceEveryDay;
-use Modules\VenueBookings\Tests\Support\ReadsMailMarkdown;
 use Tests\Support\Modules\ModuleTestCase;
 
 /**
@@ -24,7 +23,6 @@ use Tests\Support\Modules\ModuleTestCase;
 final class BookingMovedEmailTest extends ModuleTestCase
 {
     use OpensResourceEveryDay;
-    use ReadsMailMarkdown;
 
     protected ?string $moduleName = 'venue-bookings';
 
@@ -61,8 +59,8 @@ final class BookingMovedEmailTest extends ModuleTestCase
             $message = $notification->toMail($this->member);
 
             return $message->subject === 'Reserva modificada: Sala grande, 17/03/2026'
-                && $this->markdownGreeting($message) === '¡Hola, John!'
-                && $this->markdownLines($message) === [
+                && $message->greeting === '¡Hola, John!'
+                && $message->introLines === [
                     'Hemos cambiado tu reserva. Estos son los datos nuevos:',
                     '**Espacio:** Sala grande',
                     '**Fecha:** 17/03/2026',
@@ -90,7 +88,7 @@ final class BookingMovedEmailTest extends ModuleTestCase
         $this->move($booking, $this->hall, '2026-03-16', '10:00', '12:00');
 
         Notification::assertSentTo($this->member, BookingMovedNotification::class, function (BookingMovedNotification $notification): bool {
-            $lines = $this->markdownLines($notification->toMail($this->member));
+            $lines = $notification->toMail($this->member)->introLines;
 
             return in_array('**Espacio:** Sala pequeña', $lines, true)
                 && in_array('**Antes:** Sala grande, 16/03/2026, 10:00 - 12:00', $lines, true);

@@ -35,7 +35,7 @@ final class BookingMailMarkdownTest extends ModuleTestCase
 
     private const string BOOKING_ID = '0193a7c4-5f1e-7a3b-9c2d-1e2f3a4b5c6d';
 
-    private const string MARKDOWN = '[x](https://example.com) *uno* _dos_';
+    private const string PLAIN = 'Sala 1.2 (planta baja) - Ana & Luis';
 
     protected function setUp(): void
     {
@@ -46,46 +46,78 @@ final class BookingMailMarkdownTest extends ModuleTestCase
     }
 
     /**
-     * @return array<string, array{string}>
+     * Where a person's words go in each mail.
+     *
+     * @return list<string>
      */
-    public static function values(): array
+    private static function cases(): array
     {
         return [
-            'name in the greeting' => ['greeting'],
-            'name of whoever booked, to managers' => ['created-user'],
-            'space, to managers' => ['created-resource'],
-            'space when received' => ['received-resource'],
-            'space when confirmed' => ['confirmed-resource'],
-            'space in the reminder' => ['reminder-resource'],
-            'space it was before a move' => ['moved-previous-resource'],
-            'reason of a rejection' => ['rejected-reason'],
-            'reason of a cancellation' => ['cancelled-reason'],
+            'greeting', 'created-user', 'created-resource', 'received-resource', 'confirmed-resource',
+            'reminder-resource', 'moved-previous-resource', 'rejected-reason', 'cancelled-reason',
         ];
     }
 
-    #[DataProvider('values')]
-    public function test_a_value_written_by_a_person_is_literal_text(string $case): void
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function markdownValues(): array
     {
-        $mail = $this->mail($case, self::MARKDOWN);
+        $values = [
+            '[x](https://example.com)',
+            '*uno*',
+            '_dos_',
+            '<script>',
+            '<https://example.com>',
+            '![i](https://example.com/a.png)',
+            '`c`',
+            'C:\\x',
+        ];
+
+        $data = [];
+        foreach (self::cases() as $case) {
+            foreach ($values as $value) {
+                $data["{$case}: {$value}"] = [$case, $value];
+            }
+        }
+
+        return $data;
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function places(): array
+    {
+        return array_combine(self::cases(), array_map(static fn (string $case): array => [$case], self::cases()));
+    }
+
+    #[DataProvider('markdownValues')]
+    public function test_a_value_written_by_a_person_is_literal_text(string $case, string $value): void
+    {
+        $mail = $this->mail($case, $value);
 
         $html = (string) $mail->render();
         $text = $this->text($mail);
 
-        $this->assertStringContainsString(self::MARKDOWN, $html);
-        $this->assertStringNotContainsString('href="https://example.com"', $html);
-        $this->assertStringNotContainsString('<em>', $html);
-        $this->assertStringContainsString(self::MARKDOWN, $text);
-        $this->assertStringNotContainsString('\\', $text);
+        $this->assertStringContainsString(e($value), $html);
+        $this->assertStringNotContainsString('href="https://example.com', $html);
+        foreach (['<img', '<code', '<script', '<em', '&amp;lt;', '&amp;gt;', '&amp;amp;'] as $unwanted) {
+            $this->assertStringNotContainsString($unwanted, $html);
+        }
+        $this->assertStringContainsString($value, $text);
+        $this->assertSame(substr_count($value, '\\'), substr_count($text, '\\'), 'No backslash added to the plain text');
     }
 
-    #[DataProvider('values')]
-    public function test_a_value_without_markdown_reads_as_before(string $case): void
+    #[DataProvider('places')]
+    public function test_a_value_with_common_punctuation_reads_as_before(string $case): void
     {
-        $mail = $this->mail($case, 'Sala 1.2 (planta baja) - Ana & Luis');
+        $sent = $this->mail($case, self::PLAIN);
+        $before = $this->before($case, self::PLAIN);
 
-        $this->assertStringContainsString('Sala 1.2 (planta baja) - Ana &amp; Luis', (string) $mail->render());
-        $this->assertStringContainsString('Sala 1.2 (planta baja) - Ana & Luis', $this->text($mail));
-        $this->assertStringNotContainsString('\\', $this->text($mail));
+        $this->assertSame($before->subject, $sent->subject);
+        $this->assertSame((string) $before->render(), (string) $sent->render());
+        $this->assertSame($this->text($before), $this->text($sent));
     }
 
     public function test_a_reason_on_several_lines_stays_one_line_as_before(): void
@@ -136,6 +168,48 @@ final class BookingMailMarkdownTest extends ModuleTestCase
         };
 
         return $notification->toMail(new AnonymousNotifiable);
+    }
+
+    /**
+     * The mail as it was written before venue-bookings#184, with the value as it is.
+     */
+    private function before(string $case, string $value): MailMessage
+    {
+        $name = in_array($case, ['greeting', 'created-user'], true) ? $value : 'John';
+        $resource = in_array($case, ['created-resource', 'received-resource', 'confirmed-resource', 'reminder-resource'], true) ? $value : 'Sala grande';
+        $data = static fn (string $key, MailMessage $mail, string $time): MailMessage => $mail
+            ->line('**'.__("{$key}.resource").':** '.$resource)
+            ->line('**'.__("{$key}.date").':** 16/03/2026')
+            ->line('**'.__("{$key}.time").':** '.$time);
+
+        if (str_starts_with($case, 'created-')) {
+            $key = 'venue-bookings::messages.emails.booking_created';
+            $mail = (new MailMessage)
+                ->subject(__("{$key}.subject", ['resource' => $resource, 'date' => '16/03/2026']))
+                ->greeting(__("{$key}.greeting"))
+                ->line(__("{$key}.intro", ['user' => $name]));
+
+            return $data($key, $mail, '10:00 - 12:00')
+                ->action(__("{$key}.view_booking"), BookingResource::getUrl('edit', ['record' => self::BOOKING_ID]));
+        }
+
+        $type = match ($case) {
+            'greeting' => 'confirmed',
+            default => explode('-', $case)[0],
+        };
+        $key = "venue-bookings::messages.emails.booking_{$type}";
+        $mail = $data($key, (new MailMessage)
+            ->subject(__("{$key}.subject", ['resource' => $resource, 'date' => '16/03/2026']))
+            ->greeting(__("{$key}.greeting", ['name' => $name]))
+            ->line(__("{$key}.intro")), '10:00 - 12:00');
+
+        match ($type) {
+            'moved' => $mail->line('**'.__("{$key}.before").':** '.$value.', 15/03/2026, 18:00 - 20:00'),
+            'rejected', 'cancelled' => $mail->line('**'.__("{$key}.reason").':** '.$value),
+            default => $mail,
+        };
+
+        return $mail->action(__("{$key}.view_bookings"), url('/reservas/mis-reservas'));
     }
 
     private function text(MailMessage $mail): string
