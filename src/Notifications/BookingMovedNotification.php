@@ -17,6 +17,7 @@ use Modules\VenueBookings\Notifications\Concerns\BuildsEditableBookingMail;
 use Modules\VenueBookings\Notifications\Concerns\FormatsBookingDate;
 use Modules\VenueBookings\Notifications\EditableMails\BookingMailSample;
 use Modules\VenueBookings\Notifications\EditableMails\BookingMovedEditableMail;
+use Modules\VenueBookings\Notifications\Support\LiteralValueLine;
 use Modules\VenueBookings\VenueBookingsServiceProvider;
 
 /**
@@ -74,9 +75,9 @@ final class BookingMovedNotification extends Notification implements HasMailCate
                 'previous_end_time' => $this->clockTime($this->previousEndTime),
             ],
             moreData: fn (MailMessage $mail): MailMessage => $mail
-                ->line('**'.__("{$lines}.before").':** '.$this->previousResourceName.', '
+                ->line(LiteralValueLine::labelled(__("{$lines}.before"), $this->previousResourceName, ', '
                     .$this->displayDate($this->previousDate).', '
-                    .$this->range($this->previousStartTime, $this->previousEndTime)),
+                    .$this->range($this->previousStartTime, $this->previousEndTime))),
         );
     }
 

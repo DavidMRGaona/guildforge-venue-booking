@@ -18,6 +18,7 @@ use Modules\VenueBookings\Domain\Entities\Booking;
 use Modules\VenueBookings\Filament\Resources\BookingResource;
 use Modules\VenueBookings\Notifications\Concerns\AnnouncesOnSite;
 use Modules\VenueBookings\Notifications\Concerns\FormatsBookingDate;
+use Modules\VenueBookings\Notifications\Support\LiteralValueLine;
 use Modules\VenueBookings\VenueBookingsServiceProvider;
 
 final class BookingCreatedNotification extends Notification implements HasMailCategory, HasMailSubject, HasSiteNotification, ShouldQueue
@@ -62,10 +63,10 @@ final class BookingCreatedNotification extends Notification implements HasMailCa
                 'date' => $this->displayDate($this->date),
             ]))
             ->greeting(__('venue-bookings::messages.emails.booking_created.greeting'))
-            ->line(__('venue-bookings::messages.emails.booking_created.intro', [
+            ->line(LiteralValueLine::translated('venue-bookings::messages.emails.booking_created.intro', [
                 'user' => $this->userName,
             ]))
-            ->line('**'.__('venue-bookings::messages.emails.booking_created.resource').':** '.$this->resourceName)
+            ->line(LiteralValueLine::labelled(__('venue-bookings::messages.emails.booking_created.resource'), $this->resourceName))
             ->line('**'.__('venue-bookings::messages.emails.booking_created.date').':** '.$this->displayDate($this->date))
             ->line('**'.__('venue-bookings::messages.emails.booking_created.time').':** '.$this->startTime.' - '.$this->endTime)
             ->action(__('venue-bookings::messages.emails.booking_created.view_booking'), BookingResource::getUrl('edit', ['record' => $this->bookingId]));

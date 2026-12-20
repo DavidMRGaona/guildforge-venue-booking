@@ -11,10 +11,12 @@ use App\Domain\Mail\Content\MailContentDocument;
 use App\Notifications\Support\EditableMailMessage;
 use Closure;
 use Illuminate\Notifications\Messages\MailMessage;
+use Modules\VenueBookings\Notifications\Support\LiteralValueLine;
 
 /**
  * The mail whoever booked receives, with what the association changed from the panel
- * (venue-bookings#182): greeting, the booking's data and its reason stay as the module writes them;
+ * (venue-bookings#182): greeting, the booking's data and its reason stay as the module writes them,
+ * with what people wrote kept as text (venue-bookings#184);
  * subject, general line, buttons and closing line come from the panel wherever it changed them, and
  * say what they always said otherwise. Reads what the notification holds (userName, resourceName,
  * date, startTime, endTime) and the day as FormatsBookingDate shows it.
@@ -56,12 +58,14 @@ trait BuildsEditableBookingMail
         $mail = EditableMailMessage::subject(new MailMessage, $content, __("{$lines}.subject", [
             'resource' => $this->resourceName,
             'date' => $date,
-        ]))->greeting(__("{$lines}.greeting", ['name' => $this->userName]));
+        ]))
+            // @phpstan-ignore argument.type (the greeting is printed with {{ }}, which takes any Htmlable)
+            ->greeting(LiteralValueLine::translated("{$lines}.greeting", ['name' => $this->userName]));
 
         EditableMailMessage::body($mail, $content, static fn (MailMessage $mail): MailMessage => $mail
             ->line(__("{$lines}.intro")));
 
-        $mail->line('**'.__("{$lines}.resource").':** '.$this->resourceName)
+        $mail->line(LiteralValueLine::labelled(__("{$lines}.resource"), $this->resourceName))
             ->line('**'.__("{$lines}.date").':** '.$date)
             ->line('**'.__("{$lines}.time").':** '.$time);
 

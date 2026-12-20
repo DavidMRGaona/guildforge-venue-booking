@@ -26,6 +26,7 @@ use Modules\VenueBookings\Notifications\EditableMails\BookingMovedEditableMail;
 use Modules\VenueBookings\Notifications\EditableMails\BookingReceivedEditableMail;
 use Modules\VenueBookings\Notifications\EditableMails\BookingRejectedEditableMail;
 use Modules\VenueBookings\Notifications\EditableMails\BookingReminderEditableMail;
+use Modules\VenueBookings\Tests\Support\ReadsMailMarkdown;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Modules\ModuleTestCase;
 
@@ -35,6 +36,8 @@ use Tests\Support\Modules\ModuleTestCase;
  */
 final class BookingEditableMailsTest extends ModuleTestCase
 {
+    use ReadsMailMarkdown;
+
     protected ?string $moduleName = 'venue-bookings';
 
     protected bool $autoEnableModule = true;
@@ -124,6 +127,7 @@ final class BookingEditableMailsTest extends ModuleTestCase
 
         $this->assertSame($before->subject, $sent->subject);
         $this->assertSame((string) $before->render(), (string) $sent->render());
+        $this->assertSame($this->text($before), $this->text($sent));
     }
 
     public function test_customized_subject_body_buttons_and_sign_off_keep_the_data_lines(): void
@@ -145,7 +149,7 @@ final class BookingEditableMailsTest extends ModuleTestCase
         $this->assertStringContainsString('antes de las 10:00.', $html);
         $this->assertStringNotContainsString(__('venue-bookings::messages.emails.booking_confirmed.intro'), $html);
         $this->assertStringContainsString('¡Hola, John!', $html);
-        $this->assertSame(['**Espacio:** Sala grande', '**Fecha:** 16/03/2026', '**Horario:** 10:00 - 12:00'], array_slice($mail->introLines, 1));
+        $this->assertSame(['**Espacio:** Sala grande', '**Fecha:** 16/03/2026', '**Horario:** 10:00 - 12:00'], array_slice($this->markdownLines($mail), 1));
         $this->assertStringContainsString('href="https://example.test/normas"', $html);
         $this->assertStringContainsString(url('/reservas/mis-reservas'), $html);
         $this->assertStringContainsString('Deja el local como lo encontraste', $html);
@@ -188,7 +192,7 @@ final class BookingEditableMailsTest extends ModuleTestCase
 
         $this->assertSame('No ha podido ser, John', $mail->subject);
         $this->assertStringContainsString('Escríbenos y buscamos otro día. El local está cerrado', $html);
-        $this->assertSame('**Motivo:** El local está cerrado', $mail->introLines[4]);
+        $this->assertSame('**Motivo:** El local está cerrado', $this->markdownLines($mail)[4]);
         $this->assertSame(__('venue-bookings::messages.emails.booking_rejected.view_bookings'), $mail->actionText);
         $this->assertSame(url('/reservas/mis-reservas'), $mail->actionUrl);
         $this->assertStringContainsString('Gracias por tu paciencia', $html);
@@ -225,7 +229,7 @@ final class BookingEditableMailsTest extends ModuleTestCase
         $mail = $this->moved()->toMail(new AnonymousNotifiable);
 
         $this->assertStringContainsString('Antes: Sala pequeña, 15/03/2026, 18:00-20:00.', (string) $mail->render());
-        $this->assertSame('**Antes:** Sala pequeña, 15/03/2026, 18:00 - 20:00', $mail->introLines[4]);
+        $this->assertSame('**Antes:** Sala pequeña, 15/03/2026, 18:00 - 20:00', $this->markdownLines($mail)[4]);
     }
 
     /**
@@ -253,8 +257,8 @@ final class BookingEditableMailsTest extends ModuleTestCase
 
         $mail = $this->app->make(BookingMovedEditableMail::class)->preview(null, null);
 
-        $this->assertContains('**Fecha:** 09/03/2026', $mail->introLines);
-        $this->assertContains('**Antes:** '.__('venue-bookings::messages.emails.editable.sample.previous_resource').', 08/03/2026, 17:00 - 20:00', $mail->introLines);
+        $this->assertContains('**Fecha:** 09/03/2026', $this->markdownLines($mail));
+        $this->assertContains('**Antes:** '.__('venue-bookings::messages.emails.editable.sample.previous_resource').', 08/03/2026, 17:00 - 20:00', $this->markdownLines($mail));
     }
 
     /**

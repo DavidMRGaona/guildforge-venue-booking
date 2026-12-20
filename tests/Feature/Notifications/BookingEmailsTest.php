@@ -17,6 +17,7 @@ use Modules\VenueBookings\Notifications\BookingCreatedNotification;
 use Modules\VenueBookings\Notifications\BookingReceivedNotification;
 use Modules\VenueBookings\Notifications\BookingReminderNotification;
 use Modules\VenueBookings\Tests\Support\OpensResourceEveryDay;
+use Modules\VenueBookings\Tests\Support\ReadsMailMarkdown;
 use Tests\Support\Authorization\CreatesUsersWithPermissions;
 use Tests\Support\Modules\ModuleTestCase;
 
@@ -28,6 +29,7 @@ final class BookingEmailsTest extends ModuleTestCase
 {
     use CreatesUsersWithPermissions;
     use OpensResourceEveryDay;
+    use ReadsMailMarkdown;
 
     protected ?string $moduleName = 'venue-bookings';
 
@@ -92,7 +94,7 @@ final class BookingEmailsTest extends ModuleTestCase
             $message = $n->toMail($this->member);
 
             return $message->subject === 'Reserva recibida: Sala grande, 16/03/2026'
-                && str_contains(implode(' ', $message->introLines), 'pendiente de aprobación');
+                && str_contains(implode(' ', $this->markdownLines($message)), 'pendiente de aprobación');
         });
         Notification::assertNotSentTo($this->member, BookingConfirmedNotification::class);
     }
@@ -123,8 +125,8 @@ final class BookingEmailsTest extends ModuleTestCase
 
         $this->assertSame('Recordatorio: tu reserva en Sala grande, 16/03/2026', $message->subject);
         $this->assertStringNotContainsString('mañana', (string) $message->subject);
-        $this->assertSame('¡Hola, John!', $message->greeting);
-        $this->assertContains('**Fecha:** 16/03/2026', $message->introLines);
+        $this->assertSame('¡Hola, John!', $this->markdownGreeting($message));
+        $this->assertContains('**Fecha:** 16/03/2026', $this->markdownLines($message));
     }
 
     private function book(): void

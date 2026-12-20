@@ -17,6 +17,7 @@ use Modules\VenueBookings\Notifications\Concerns\BuildsEditableBookingMail;
 use Modules\VenueBookings\Notifications\Concerns\FormatsBookingDate;
 use Modules\VenueBookings\Notifications\EditableMails\BookingCancelledEditableMail;
 use Modules\VenueBookings\Notifications\EditableMails\BookingMailSample;
+use Modules\VenueBookings\Notifications\Support\LiteralValueLine;
 use Modules\VenueBookings\VenueBookingsServiceProvider;
 
 final class BookingCancelledNotification extends Notification implements HasMailCategory, HasMailSubject, HasSiteNotification, ShouldQueue
@@ -60,7 +61,7 @@ final class BookingCancelledNotification extends Notification implements HasMail
             values: ['reason' => $this->reason ?? ''],
             moreData: fn (MailMessage $mail): MailMessage => $this->reason === null
                 ? $mail
-                : $mail->line('**'.__("{$lines}.reason").':** '.$this->reason),
+                : $mail->line(LiteralValueLine::labelled(__("{$lines}.reason"), $this->reason)),
             editableButtons: false,
         );
     }
