@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Modules\VenueBookings\Notifications\EditableMails;
 
-use App\Application\Services\TimezoneServiceInterface;
-use DateInterval;
+use Carbon\CarbonImmutable;
+use Modules\VenueBookings\Infrastructure\Services\BookingSettingsReader;
 
 /**
- * The booking the panel's preview shows (venue-bookings#182): a made-up one a week from today,
- * never a real booking or person.
+ * The booking the panel's preview shows (venue-bookings#182): a made-up one a week from today in
+ * the venue's time zone, never a real booking or person.
  */
 final readonly class BookingMailSample
 {
@@ -30,7 +30,7 @@ final readonly class BookingMailSample
 
     public static function make(): self
     {
-        $day = app(TimezoneServiceInterface::class)->today()->add(new DateInterval('P7D'));
+        $day = CarbonImmutable::now(app(BookingSettingsReader::class)->getDateTimeZone())->addDays(7);
 
         return new self(
             name: __('venue-bookings::messages.emails.editable.sample.name'),
@@ -39,7 +39,7 @@ final readonly class BookingMailSample
             startTime: '18:00',
             endTime: '21:00',
             previousResource: __('venue-bookings::messages.emails.editable.sample.previous_resource'),
-            previousDate: $day->sub(new DateInterval('P1D'))->format('Y-m-d'),
+            previousDate: $day->subDay()->format('Y-m-d'),
             previousStartTime: '17:00',
             previousEndTime: '20:00',
             reason: __('venue-bookings::messages.emails.editable.sample.reason'),

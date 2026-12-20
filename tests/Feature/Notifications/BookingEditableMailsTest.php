@@ -9,6 +9,7 @@ use App\Application\Mail\Content\Services\EditableMailRegistryInterface;
 use App\Application\Mail\Content\Services\MailContentStoreInterface;
 use App\Domain\Mail\Content\MailButton;
 use App\Domain\Mail\Content\MailContentDocument;
+use Carbon\CarbonImmutable;
 use Illuminate\Mail\Markdown;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -242,6 +243,18 @@ final class BookingEditableMailsTest extends ModuleTestCase
         $this->assertStringContainsString(__('venue-bookings::messages.emails.editable.sample.resource'), $original);
         $this->assertSame('Asunto sin guardar de '.__('venue-bookings::messages.emails.editable.sample.name'), $changed->subject);
         $this->assertNull($this->app->make(MailContentStoreInterface::class)->find($key));
+    }
+
+    public function test_the_sample_booking_is_a_week_from_today_in_the_venue_s_time_zone(): void
+    {
+        config()->set('modules.settings.venue-bookings.timezone', 'Pacific/Kiritimati');
+        // Already 2 March at the venue (UTC+14), still 1 March in Europe
+        $this->travelTo(CarbonImmutable::create(2026, 3, 1, 12, 0, 0, 'UTC'));
+
+        $mail = $this->app->make(BookingMovedEditableMail::class)->preview(null, null);
+
+        $this->assertContains('**Fecha:** 09/03/2026', $mail->introLines);
+        $this->assertContains('**Antes:** '.__('venue-bookings::messages.emails.editable.sample.previous_resource').', 08/03/2026, 17:00 - 20:00', $mail->introLines);
     }
 
     /**
