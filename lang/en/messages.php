@@ -59,4 +59,53 @@ return [
             'busy' => 'Another booking of :resource is being saved. Try again in a few seconds.',
         ],
     ],
+
+    'emails' => [
+        'editable' => [
+            'booking_received' => [
+                'label' => 'Booking received',
+                'description' => 'To whoever booked, when their booking waits for approval.',
+            ],
+            'booking_confirmed' => [
+                'label' => 'Booking confirmed',
+                'description' => 'To whoever booked, when their booking is confirmed.',
+            ],
+            'booking_moved' => [
+                'label' => 'Booking changed',
+                'description' => 'To whoever booked, when the staff change the space, the day or the times of their booking.',
+            ],
+            'booking_reminder' => [
+                'label' => 'Booking reminder',
+                'description' => 'To whoever booked, a few hours before their booking starts.',
+            ],
+            'booking_rejected' => [
+                'label' => 'Booking rejected',
+                'description' => 'To whoever booked, when the staff reject their pending booking.',
+            ],
+            'booking_cancelled' => [
+                'label' => 'Booking cancelled',
+                'description' => 'To whoever booked, when their booking is cancelled.',
+            ],
+            'placeholders' => [
+                'name' => 'Name of whoever booked',
+                'site' => 'Site name',
+                'resource' => 'Space',
+                'date' => 'Booking date',
+                'start_time' => 'Start time',
+                'end_time' => 'End time',
+                'bookings_url' => 'Link to «My bookings»',
+                'previous_resource' => 'Previous space',
+                'previous_date' => 'Previous date',
+                'previous_start_time' => 'Previous start time',
+                'previous_end_time' => 'Previous end time',
+                'reason' => 'Reason',
+            ],
+            'sample' => [
+                'name' => 'Ana',
+                'resource' => 'Main room',
+                'previous_resource' => 'Small room',
+                'reason' => 'The venue is closed that day.',
+            ],
+        ],
+    ],
 ];

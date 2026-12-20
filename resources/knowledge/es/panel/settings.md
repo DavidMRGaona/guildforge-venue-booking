@@ -5,8 +5,8 @@ summary: Qué decide cada sección de la configuración de reservas y cómo afec
 category: activities
 audience: panel
 order: 70
-keywords: [ajustes, configuración, configuración de reservas, modo de aprobación, aprobación, confirmación automática, requiere aprobación, límites, máximo de reservas, antelación, días a futuro, completar automáticamente, bloques predefinidos, notificaciones, correos, avisos, recordatorio, asociaciones]
-related: [venue-bookings.panel.booking-fields, venue-bookings.panel.schedule, venue-bookings.panel.manage-bookings]
+keywords: [ajustes, contenido de los correos, normas del local, llaves, configuración, configuración de reservas, modo de aprobación, aprobación, confirmación automática, requiere aprobación, límites, máximo de reservas, antelación, días a futuro, completar automáticamente, bloques predefinidos, notificaciones, correos, avisos, recordatorio, asociaciones]
+related: [venue-bookings.panel.booking-fields, venue-bookings.panel.schedule, venue-bookings.panel.manage-bookings, core.panel.mail-content]
 conditions:
   permissions:
     all: ['venuebookings:bookings.settings']
@@ -61,6 +61,8 @@ Son la plantilla de los espacios que no tienen campos propios. La guía de campo
 **Horas de antelación del recordatorio** (de 1 a 72; vienen 24) dice cuánto antes del inicio sale el recordatorio. Se revisa cada hora. Todos los interruptores vienen activados.
 
 Cada aviso sale también en la campana de la web: la persona lo ve allí aunque no reciba el correo, y quien gestiona reservas ve un solo aviso («Hay N reservas nuevas por revisar») mientras no lo abra, que lleva a la reserva más reciente. Cada persona puede, además, dejar de recibir el recordatorio y el aviso de reservas nuevas, por correo o en la web, desde la pestaña **Avisos** de Ajustes de la cuenta (categorías «Recordatorios de reservas» y «Gestión de reservas»). Los interruptores de esta página mandan primero: si uno está apagado, el correo y el aviso de la campana no salen aunque la persona los tenga activados. Los avisos sobre la reserva de cada persona (recibida, confirmada, rechazada, cancelada, modificada) siempre se envían.
+
+El texto de los correos que recibe quien reserva (recibida, confirmada, modificada, recordatorio, rechazada y cancelada) se cambia, si tienes permiso para editar el contenido de los correos, en **Sistema** → **Configuración** → **Contenido de los correos**: el asunto, el texto general que va antes de los datos de la reserva y una despedida, para contar, por ejemplo, las normas del local o dónde se recogen las llaves. En los cuatro primeros también el botón «Ver mis reservas» y hasta dos botones más. El saludo y las líneas con el espacio, la fecha, el horario y el motivo no cambian. El aviso de reserva nueva a quien gestiona no se puede cambiar.
 
 ## Asociaciones
 
