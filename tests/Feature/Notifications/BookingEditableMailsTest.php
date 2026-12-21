@@ -124,6 +124,7 @@ final class BookingEditableMailsTest extends ModuleTestCase
 
         $this->assertSame($before->subject, $sent->subject);
         $this->assertSame((string) $before->render(), (string) $sent->render());
+        $this->assertSame($this->text($before), $this->text($sent));
     }
 
     public function test_customized_subject_body_buttons_and_sign_off_keep_the_data_lines(): void

@@ -10,6 +10,7 @@ use App\Application\Mail\Contracts\HasMailSubject;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
 use App\Application\SiteNotifications\DTOs\SiteNotificationGroupDTO;
+use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -62,10 +63,10 @@ final class BookingCreatedNotification extends Notification implements HasMailCa
                 'date' => $this->displayDate($this->date),
             ]))
             ->greeting(__('venue-bookings::messages.emails.booking_created.greeting'))
-            ->line(__('venue-bookings::messages.emails.booking_created.intro', [
+            ->line(LiteralMailLine::translated('venue-bookings::messages.emails.booking_created.intro', [
                 'user' => $this->userName,
             ]))
-            ->line('**'.__('venue-bookings::messages.emails.booking_created.resource').':** '.$this->resourceName)
+            ->line(LiteralMailLine::labelled(__('venue-bookings::messages.emails.booking_created.resource'), $this->resourceName))
             ->line('**'.__('venue-bookings::messages.emails.booking_created.date').':** '.$this->displayDate($this->date))
             ->line('**'.__('venue-bookings::messages.emails.booking_created.time').':** '.$this->startTime.' - '.$this->endTime)
             ->action(__('venue-bookings::messages.emails.booking_created.view_booking'), BookingResource::getUrl('edit', ['record' => $this->bookingId]));

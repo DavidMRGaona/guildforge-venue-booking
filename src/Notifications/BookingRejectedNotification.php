@@ -8,6 +8,7 @@ use App\Application\Mail\Contracts\HasMailCategory;
 use App\Application\Mail\Contracts\HasMailSubject;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Domain\Mail\Content\MailContentDocument;
+use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -60,7 +61,7 @@ final class BookingRejectedNotification extends Notification implements HasMailC
             values: ['reason' => $this->reason ?? ''],
             moreData: fn (MailMessage $mail): MailMessage => $this->reason === null
                 ? $mail
-                : $mail->line('**'.__("{$lines}.reason").':** '.$this->reason),
+                : $mail->line(LiteralMailLine::labelled(__("{$lines}.reason"), $this->reason)),
             editableButtons: false,
         );
     }
