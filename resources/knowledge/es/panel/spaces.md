@@ -15,12 +15,12 @@ Un espacio es lo que la gente reserva: una sala, una mesa o una zona del local. 
 
 ## Crear un espacio
 
-1. En el menú lateral, abre **Actividades** → **Reservas**; **Espacios** aparece debajo de **Reservas**.
+1. En el menú lateral, abre **Actividades** → **Reservas**, y **Espacios** aparece debajo de **Reservas**.
 2. Pulsa **Crear espacio**.
 3. En **Información básica**, escribe el **Nombre**. Es lo que la gente ve en la web.
 4. Elige el **Estado** (lo explica la sección siguiente).
 5. Si quieres, rellena **Descripción**, **Capacidad** y **Orden**.
-6. En la pestaña **Horario**, define cuándo se puede reservar. Lo explica la guía «Definir el horario de un espacio».
+6. En la pestaña **Horario**, define cuándo se puede reservar. Lo explica la guía "Definir el horario de un espacio".
 7. En la pestaña **Campos de reserva**, elige qué datos se piden al reservar. Lo explica la guía de campos.
 8. Pulsa **Crear**.
 
@@ -38,9 +38,9 @@ Cerrar un espacio no toca sus reservas: siguen como estaban. Revísalas en **Res
 
 ## Los demás campos
 
-- **Orden**: los números más bajos salen primero en la web. Con dos a cuatro espacios activos, la web los muestra como pestañas; con cinco o más, como una lista.
+- **Orden**: los números más bajos salen primero en la web. Con dos a cuatro espacios activos, la web los muestra como pestañas. Con cinco o más, como una lista.
 - **Descripción**: sale en la página de reservas, encima del calendario, cuando se elige el espacio. Los saltos de línea se respetan.
-- **Capacidad**: cuántas personas caben como máximo en una reserva. Sale en la página de reservas («Capacidad: hasta … personas») y, si el espacio pregunta el **Número de participantes**, no se acepta un número mayor, ni en la web ni al crear o editar una reserva en el panel. Si cambias la capacidad, las reservas que ya pasaban de ella no cambian, pero para guardarlas en el panel hay que bajar su **Número de participantes**. Déjala vacía si no quieres límite.
+- **Capacidad**: cuántas personas caben como máximo en una reserva. Sale en la página de reservas ("Capacidad: hasta … personas") y, si el espacio pregunta el **Número de participantes**, no se acepta un número mayor, ni en la web ni al crear o editar una reserva en el panel. Si cambias la capacidad, las reservas que ya pasaban de ella no cambian, pero para guardarlas en el panel hay que bajar su **Número de participantes**. Déjala vacía si no quieres límite.
 
 En la lista de espacios, la columna **Reservas** cuenta todas las reservas de cada espacio, también las pasadas.
 

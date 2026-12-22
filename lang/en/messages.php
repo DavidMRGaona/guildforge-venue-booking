@@ -93,7 +93,7 @@ return [
                 'date' => 'Booking date',
                 'start_time' => 'Start time',
                 'end_time' => 'End time',
-                'bookings_url' => 'Link to «My bookings»',
+                'bookings_url' => 'Link to "My bookings"',
                 'previous_resource' => 'Previous space',
                 'previous_date' => 'Previous date',
                 'previous_start_time' => 'Previous start time',

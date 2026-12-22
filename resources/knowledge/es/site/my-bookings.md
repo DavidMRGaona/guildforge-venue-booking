@@ -39,14 +39,14 @@ Cada reserva muestra el espacio, su estado, el día, el horario y los datos que 
 
 Según la configuración de la web (cada uno sale también como aviso en la campana de la web, que lleva a esta página):
 
-- «Reserva recibida»: tu reserva está pendiente de aprobación.
-- «Reserva confirmada»: ya la tienes.
-- «Reserva rechazada» o «Reserva cancelada»: con el motivo, si lo hay.
-- «Reserva modificada»: la organización ha cambiado el espacio, la fecha o el horario; trae los datos nuevos y los de antes.
-- «Recordatorio: tu reserva en …»: unas horas antes de una reserva confirmada.
+- "Reserva recibida": tu reserva está pendiente de aprobación.
+- "Reserva confirmada": ya la tienes.
+- "Reserva rechazada" o "Reserva cancelada": con el motivo, si lo hay.
+- "Reserva modificada": la organización ha cambiado el espacio, la fecha o el horario. Trae los datos nuevos y los de antes.
+- "Recordatorio: tu reserva en …": unas horas antes de una reserva confirmada.
 
 Cada correo trae el botón **Ver mis reservas**.
 
-Los correos y avisos sobre tu reserva (recibida, confirmada, rechazada, cancelada o modificada) siempre se envían. El recordatorio es optativo: puedes dejar de recibirlo, por correo o en la campana, en la pestaña **Avisos** de Ajustes de la cuenta, en «Recordatorios de reservas», o con el enlace de baja del propio correo. Si el personal borra una reserva, sus avisos desaparecen de la campana.
+Los correos y avisos sobre tu reserva (recibida, confirmada, rechazada, cancelada o modificada) siempre se envían. El recordatorio es optativo: puedes dejar de recibirlo, por correo o en la campana, en la pestaña **Avisos** de Ajustes de la cuenta, en "Recordatorios de reservas", o con el enlace de baja del propio correo. Si el personal borra una reserva, sus avisos desaparecen de la campana.
 
 [[action:bookings.my-bookings|Ver mis reservas]]

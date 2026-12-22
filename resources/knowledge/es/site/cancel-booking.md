@@ -23,9 +23,9 @@ Si ya no necesitas el espacio, cancela la reserva cuanto antes: el horario queda
 
 1. En la pestaña **Reservas** de Ajustes de la cuenta, busca la reserva.
 2. Pulsa **Cancelar reserva**.
-3. En «¿Cancelar reserva?», pulsa **Sí, cancelar**.
+3. En "¿Cancelar reserva?", pulsa **Sí, cancelar**.
 
-En los dos casos verás «Tu reserva ha sido cancelada.» y, si la web lo tiene activado, te llegará el correo «Reserva cancelada».
+En los dos casos verás "Tu reserva ha sido cancelada." y, si la web lo tiene activado, te llegará el correo "Reserva cancelada".
 
 ## Qué reservas puedes cancelar
 
@@ -36,8 +36,8 @@ Solo las tuyas que están **Pendiente** o **Confirmada** y aún no han empezado.
 
 ## Si algo no sale bien
 
-- **«Para cancelar tu reserva, verifica tu email.»**: el botón está desactivado hasta que verifiques tu correo. Pulsa **Ver cómo**.
-- **«La reserva ya ha empezado y no se puede cancelar.»**: ya no se puede desde la web.
-- **«Esta reserva ya no se puede cancelar.»**: ya estaba cancelada, rechazada o completada.
+- **"Para cancelar tu reserva, verifica tu email."**: el botón está desactivado hasta que verifiques tu correo. Pulsa **Ver cómo**.
+- **"La reserva ya ha empezado y no se puede cancelar."**: ya no se puede desde la web.
+- **"Esta reserva ya no se puede cancelar."**: ya estaba cancelada, rechazada o completada.
 
 [[action:bookings.my-bookings|Ver mis reservas]]
