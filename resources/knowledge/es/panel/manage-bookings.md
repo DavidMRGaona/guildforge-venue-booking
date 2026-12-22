@@ -21,7 +21,7 @@ Las reservas están en **Actividades** → **Reservas**. Lo que puedes hacer en 
 
 ## Las acciones de cada fila
 
-Todas están en el menú **⋯** del final de la fila. Solo salen las que valen para esa reserva y las que tu permiso permite. Según el ancho de la ventana, la lista oculta columnas como **Inicio**, **Fin** y **Usuario**; ábrela con **Editar** para verlas.
+Todas están en el menú **⋯** del final de la fila. Solo salen las que valen para esa reserva y las que tu permiso permite. Según el ancho de la ventana, la lista oculta columnas como **Inicio**, **Fin** y **Usuario**. Ábrela con **Editar** para verlas.
 
 | Acción | Cuándo sale | Qué hace | Permiso |
 |---|---|---|---|
@@ -31,7 +31,7 @@ Todas están en el menú **⋯** del final de la fila. Solo salen las que valen 
 | **No presentado** | Reserva **Confirmada** que ya ha empezado | Marca que la persona no vino. | **Gestionar reservas** |
 | **Editar** | Siempre | Abre la reserva. | **Gestionar reservas** |
 
-Cada acción pide confirmación. Según la configuración, la persona recibe el correo «Reserva confirmada», «Reserva rechazada» o «Reserva cancelada», con el motivo; además le sale un aviso en la campana de la web. **No presentado** no envía nada.
+Cada acción pide confirmación. Según la configuración, la persona recibe el correo "Reserva confirmada", "Reserva rechazada" o "Reserva cancelada", con el motivo. Además le sale un aviso en la campana de la web. **No presentado** no envía nada.
 
 Desde el panel puedes cancelar una reserva aunque ya haya empezado.
 
@@ -42,12 +42,12 @@ Desde el panel puedes cancelar una reserva aunque ya haya empezado.
 
 Puedes cambiar:
 
-- El **Espacio**, la **Fecha**, la **Hora de inicio** y la **Hora de fin**, para moverla. La nueva franja debe coincidir con los turnos del espacio y no solaparse con otra reserva. No puedes poner un inicio que ya haya pasado; si mantienes el inicio, una reserva en curso sí puede alargarse o cambiar de espacio. Las reservas ya terminadas (completadas, canceladas, rechazadas, no presentadas o caducadas) se mueven sin comprobaciones, para corregir el registro.
+- El **Espacio**, la **Fecha**, la **Hora de inicio** y la **Hora de fin**, para moverla. La nueva franja debe coincidir con los turnos del espacio y no solaparse con otra reserva. No puedes poner un inicio que ya haya pasado. Si mantienes el inicio, una reserva en curso sí puede alargarse o cambiar de espacio. Las reservas ya terminadas (completadas, canceladas, rechazadas, no presentadas o caducadas) se mueven sin comprobaciones, para corregir el registro.
 - El **Estado**, solo a los que permite el estado actual. **Caducada** no se elige a mano: la pone la web sola. Es la única forma de marcar a mano una reserva confirmada como **Completada**. El **Motivo de cancelación** se usa como motivo si la cancelas o la rechazas desde aquí.
 - Las **Notas del administrador**: solo las ve quien tiene **Gestionar reservas**, también en el calendario de la web.
 - El evento, los datos del formulario y, si tu web tiene mesas de rol, la mesa o campaña asociada.
 
-Si mueves una reserva pendiente o confirmada, a la persona le llega el correo «Reserva modificada» con el espacio, la fecha y el horario nuevos y los de antes, si **Notificar al cambiar el espacio, la fecha o el horario de una reserva** está activado en la configuración. Para no enviarlo en un guardado concreto (por ejemplo, al corregir un error al teclear), apaga **Avisar del cambio por correo** antes de pulsar **Guardar cambios**. Mover una reserva ya terminada no envía nada.
+Si mueves una reserva pendiente o confirmada, a la persona le llega el correo "Reserva modificada" con el espacio, la fecha y el horario nuevos y los de antes, si **Notificar al cambiar el espacio, la fecha o el horario de una reserva** está activado en la configuración. Para no enviarlo en un guardado concreto (por ejemplo, al corregir un error al teclear), apaga **Avisar del cambio por correo** antes de pulsar **Guardar cambios**. Mover una reserva ya terminada no envía nada.
 
 ## Borrar una reserva
 
@@ -55,12 +55,12 @@ Dentro de la reserva, pulsa **Borrar** y confirma. Desaparece del todo, sin corr
 
 ## Si algo no sale bien
 
-- **«La franja se solapa con otra reserva del espacio.»**: elige otra hora o mueve antes la otra reserva.
-- **«La franja no coincide con los turnos del espacio.»**: las horas deben empezar y acabar en los turnos del horario (un bloque entero, en un espacio por bloques).
-- **«La franja tiene menos turnos consecutivos de los que exige el espacio.»** o **«… más turnos consecutivos de los que permite el espacio.»**: ajusta las horas al mínimo y al máximo del espacio.
-- **«Esa franja ya ha empezado.»**: el nuevo inicio ya ha pasado. Elige uno posterior o deja el que tenía.
-- **«Este espacio no admite reservas en este momento.»**: el espacio de destino no está **Activo**.
-- **«Transición de estado no permitida»**: ese cambio de estado no es posible desde el estado actual.
-- **«Ahora mismo se está procesando otra reserva. Inténtalo de nuevo en unos segundos.»**: repite en un momento.
+- **"La franja se solapa con otra reserva del espacio."**: elige otra hora o mueve antes la otra reserva.
+- **"La franja no coincide con los turnos del espacio."**: las horas deben empezar y acabar en los turnos del horario (un bloque entero, en un espacio por bloques).
+- **"La franja tiene menos turnos consecutivos de los que exige el espacio."** o **"… más turnos consecutivos de los que permite el espacio."**: ajusta las horas al mínimo y al máximo del espacio.
+- **"Esa franja ya ha empezado."**: el nuevo inicio ya ha pasado. Elige uno posterior o deja el que tenía.
+- **"Este espacio no admite reservas en este momento."**: el espacio de destino no está **Activo**.
+- **"Transición de estado no permitida"**: ese cambio de estado no es posible desde el estado actual.
+- **"Ahora mismo se está procesando otra reserva. Inténtalo de nuevo en unos segundos."**: repite en un momento.
 
 [[action:filament.admin.resources.bookings.index|Ver las reservas]]

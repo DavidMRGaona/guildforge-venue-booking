@@ -9,13 +9,13 @@ featured: true
 keywords: [reservas, reserva, reservar, local, sala, salas, espacio, espacios, mesa del local, turno, turnos, bloque, bloques, horario, calendario de reservas, pendiente, confirmada, rechazada, cancelada, completada, no presentado, límite de reservas, antelación, cómo funciona, resrvar, reseva]
 related: [venue-bookings.book, venue-bookings.my-bookings, venue-bookings.cancel-booking]
 ---
-En la página **Reservas del local** puedes reservar un espacio de {{site_name}} (una sala, una mesa…) para un día y una hora. Esta guía explica las piezas; las demás guías van paso a paso.
+En la página **Reservas del local** puedes reservar un espacio de {{site_name}} (una sala, una mesa…) para un día y una hora. Esta guía explica las piezas. Las demás guías van paso a paso.
 
 ## Espacios
 
 Cada espacio tiene su propio horario y su propio calendario. Solo salen los espacios que la organización tiene abiertos a reservas. Si hay varios, eliges uno encima del calendario: con pocos espacios son pestañas, y con cinco o más, la lista **Espacio**.
 
-Si no hay ninguno abierto, la página dice «No hay espacios disponibles para reservar en este momento.».
+Si no hay ninguno abierto, la página dice "No hay espacios disponibles para reservar en este momento.".
 
 ## Turnos y bloques
 
@@ -24,7 +24,7 @@ Cada espacio reparte su horario de una de estas dos formas:
 | Forma | Cómo eliges |
 |---|---|
 | **Turnos** | El día se divide en turnos de la misma duración (por ejemplo, de una hora). Eliges uno o varios turnos seguidos. El espacio puede pedir un mínimo de turnos y fija un máximo. |
-| **Bloques** | El día tiene unos pocos bloques con nombre y horario (por ejemplo, «Mañana» o «Tarde»). Eliges un bloque entero. |
+| **Bloques** | El día tiene unos pocos bloques con nombre y horario (por ejemplo, "Mañana" o "Tarde"). Eliges un bloque entero. |
 
 Algunos espacios abren hasta pasada la medianoche. Los turnos de después de las doce llevan la marca **+1 día**: la reserva es del día siguiente.
 
@@ -57,7 +57,7 @@ La organización decide estas reglas, que valen para todo el mundo que reserva d
 
 ## Correos
 
-Según la configuración, te llega un correo cuando tu reserva queda pendiente, cuando se confirma, se rechaza o se cancela, y un recordatorio unas horas antes de una reserva confirmada. Los avisos sobre tu reserva siempre se envían; el recordatorio puedes desactivarlo en la pestaña **Avisos** de Ajustes de la cuenta.
+Según la configuración, te llega un correo cuando tu reserva queda pendiente, cuando se confirma, se rechaza o se cancela, y un recordatorio unas horas antes de una reserva confirmada. Los avisos sobre tu reserva siempre se envían. El recordatorio puedes desactivarlo en la pestaña **Avisos** de Ajustes de la cuenta.
 
 ## Quién hace qué
 

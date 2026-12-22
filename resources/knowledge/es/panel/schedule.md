@@ -20,7 +20,7 @@ En **Modo de programación**, elige:
 | Modo | Cómo se reserva |
 |---|---|
 | **Turnos horarios** | Cada día abierto se divide en turnos de la misma duración. La gente elige uno o varios turnos seguidos. |
-| **Bloques horarios** | Cada día tiene uno o varios bloques con nombre (por ejemplo, «Mañana» y «Tarde»). La gente elige un bloque entero. |
+| **Bloques horarios** | Cada día tiene uno o varios bloques con nombre (por ejemplo, "Mañana" y "Tarde"). La gente elige un bloque entero. |
 
 ## Turnos horarios
 

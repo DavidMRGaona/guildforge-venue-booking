@@ -42,6 +42,6 @@ Quien propone un evento desde la web puede marcar **¿Necesitas reservar un espa
 
 ## Si algo no sale bien
 
-Los mensajes son los mismos que al mover una reserva: los explica la guía «Revisar y gestionar las reservas». Salen junto al campo que hay que cambiar.
+Los mensajes son los mismos que al mover una reserva: los explica la guía "Revisar y gestionar las reservas". Salen junto al campo que hay que cambiar.
 
 [[action:filament.admin.resources.bookings.create|Crear una reserva]]

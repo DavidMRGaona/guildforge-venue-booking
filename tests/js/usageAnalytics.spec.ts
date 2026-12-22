@@ -97,7 +97,7 @@ describe('BookingCalendar views', () => {
         expect(wrapper.emitted('viewChange')).toBeUndefined();
     });
 
-    it('does not tell about ‹ › or «Hoy», which keep the view', () => {
+    it('does not tell about ‹ › or "Hoy", which keep the view', () => {
         const { wrapper, draw } = mountCalendar();
 
         draw('dayGridMonth');

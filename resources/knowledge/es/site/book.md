@@ -21,12 +21,12 @@ Reservas desde la página **Reservas del local**. Necesitas haber iniciado sesi�
 5. Comprueba el **Horario seleccionado** (o el **Bloque seleccionado**) y pulsa **Reservar**.
 6. En la ventana, revisa el día y la hora, rellena los campos que pida el espacio (los obligatorios llevan un asterisco) y pulsa **Reservar**.
 
-Irás a **Mis reservas** y verás «Tu reserva se ha creado correctamente.». Allí ves si ha quedado **Confirmada** o **Pendiente**.
+Irás a **Mis reservas** y verás "Tu reserva se ha creado correctamente.". Allí ves si ha quedado **Confirmada** o **Pendiente**.
 
 ## Qué pasa después
 
-- **Confirmada**: el espacio es tuyo. Si la web lo tiene activado, te llega el correo «Reserva confirmada».
-- **Pendiente**: la organización tiene que aprobarla, y te llega el correo «Reserva recibida». Cuando la revisen te llegará «Reserva confirmada» o «Reserva rechazada», con el motivo.
+- **Confirmada**: el espacio es tuyo. Si la web lo tiene activado, te llega el correo "Reserva confirmada".
+- **Pendiente**: la organización tiene que aprobarla, y te llega el correo "Reserva recibida". Cuando la revisen te llegará "Reserva confirmada" o "Reserva rechazada", con el motivo.
 
 Mientras está pendiente, tu reserva ya ocupa el horario.
 
@@ -38,20 +38,20 @@ Si tu web tiene mesas de rol y la organización lo permite, puedes asociar la re
 
 ## Si algo no sale bien
 
-- **«Para reservar, verifica tu email.»**: el botón está desactivado hasta que verifiques tu correo. Pulsa **Ver cómo**.
-- **«No puedes realizar reservas»**, con el motivo:
-  - «Has alcanzado el máximo de … reservas activas.»: cancela alguna o espera a que termine alguna de ellas.
-  - «Las reservas deben hacerse con al menos … minutos de antelación.»: elige un día u hora más tarde.
-  - «Las reservas no pueden hacerse con más de … días de antelación.»: elige un día más cercano.
-- **Un turno sale tachado o como «No disponible»**: ya está reservado o empieza demasiado pronto.
-- **«Solo se pueden seleccionar turnos consecutivos»**: elige turnos seguidos.
-- **«Selecciona al menos … turnos consecutivos»**: el espacio pide un mínimo de turnos.
-- **«Máximo de turnos consecutivos alcanzado»**: no puedes añadir más turnos a esa reserva.
-- **«No hay turnos disponibles para esta fecha»** o **«No hay bloques horarios disponibles para esta fecha»**: el espacio no abre ese día.
-- **«El horario seleccionado ya no está disponible.»**: otra persona lo ha reservado mientras tanto. Elige otro.
-- **«Esa franja ya ha empezado. Elige una hora posterior.»**: el turno ya ha empezado.
-- **«Ahora mismo se está procesando otra reserva. Inténtalo de nuevo en unos segundos.»**: espera un momento y repite.
-- **«Este espacio no admite reservas en este momento.»**: la organización lo ha cerrado a reservas.
-- **«El número de participantes no puede superar la capacidad del espacio (…).»**: sois más de los que caben. Pon un número menor o elige un espacio más grande.
+- **"Para reservar, verifica tu email."**: el botón está desactivado hasta que verifiques tu correo. Pulsa **Ver cómo**.
+- **"No puedes realizar reservas"**, con el motivo:
+  - "Has alcanzado el máximo de … reservas activas.": cancela alguna o espera a que termine alguna de ellas.
+  - "Las reservas deben hacerse con al menos … minutos de antelación.": elige un día u hora más tarde.
+  - "Las reservas no pueden hacerse con más de … días de antelación.": elige un día más cercano.
+- **Un turno sale tachado o como "No disponible"**: ya está reservado o empieza demasiado pronto.
+- **"Solo se pueden seleccionar turnos consecutivos"**: elige turnos seguidos.
+- **"Selecciona al menos … turnos consecutivos"**: el espacio pide un mínimo de turnos.
+- **"Máximo de turnos consecutivos alcanzado"**: no puedes añadir más turnos a esa reserva.
+- **"No hay turnos disponibles para esta fecha"** o **"No hay bloques horarios disponibles para esta fecha"**: el espacio no abre ese día.
+- **"El horario seleccionado ya no está disponible."**: otra persona lo ha reservado mientras tanto. Elige otro.
+- **"Esa franja ya ha empezado. Elige una hora posterior."**: el turno ya ha empezado.
+- **"Ahora mismo se está procesando otra reserva. Inténtalo de nuevo en unos segundos."**: espera un momento y repite.
+- **"Este espacio no admite reservas en este momento."**: la organización lo ha cerrado a reservas.
+- **"El número de participantes no puede superar la capacidad del espacio (…)."**: sois más de los que caben. Pon un número menor o elige un espacio más grande.
 
 [[action:bookings.index|Hacer una reserva]]
