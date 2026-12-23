@@ -10,6 +10,7 @@ use App\Application\Analytics\DTOs\UsageFilterDTO;
 use App\Application\Authorization\Services\AuthorizationServiceInterface;
 use App\Application\Knowledge\Contracts\KnowledgeCapabilityInterface;
 use App\Application\Mail\Content\Contracts\EditableMailInterface;
+use App\Application\Mail\Contracts\MailSubjectTitleSourceInterface;
 use App\Application\Mail\DTOs\MailCategoryDTO;
 use App\Application\Modules\DTOs\ModuleRouteDTO;
 use App\Application\Modules\DTOs\NavigationItemDTO;
@@ -62,6 +63,7 @@ use Modules\VenueBookings\Infrastructure\Listeners\NotifyOnBookingConfirmed;
 use Modules\VenueBookings\Infrastructure\Listeners\NotifyOnBookingCreated;
 use Modules\VenueBookings\Infrastructure\Listeners\NotifyOnBookingMoved;
 use Modules\VenueBookings\Infrastructure\Listeners\NotifyOnBookingRejected;
+use Modules\VenueBookings\Infrastructure\Mail\BookingMailSubjectTitleSource;
 use Modules\VenueBookings\Infrastructure\Persistence\Eloquent\Models\BookableResourceModel;
 use Modules\VenueBookings\Infrastructure\Persistence\Eloquent\Models\BookingModel;
 use Modules\VenueBookings\Infrastructure\Persistence\Eloquent\Repositories\EloquentBookableResourceRepository;
@@ -215,6 +217,16 @@ final class VenueBookingsServiceProvider extends ModuleServiceProvider
     public function registerActivitySources(): array
     {
         return [BookingActivitySource::class];
+    }
+
+    /**
+     * What the bookings somebody muted are called now (core#1229). An older core never asks for it.
+     *
+     * @return array<class-string<MailSubjectTitleSourceInterface>>
+     */
+    public function registerMailSubjectTitleSources(): array
+    {
+        return [BookingMailSubjectTitleSource::class];
     }
 
     /**
