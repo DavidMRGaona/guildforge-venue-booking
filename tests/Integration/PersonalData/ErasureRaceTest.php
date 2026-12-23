@@ -7,7 +7,6 @@ namespace Modules\VenueBookings\Tests\Integration\PersonalData;
 use App\Application\Proposals\Services\EventProposalRequestServiceInterface;
 use App\Application\Proposals\Services\ProposalServiceInterface;
 use App\Application\Services\UserServiceInterface;
-use App\Domain\PersonalData\Exceptions\PersonalDataErasureFailedException;
 use App\Domain\Proposals\Enums\ProposalStatus;
 use App\Domain\Proposals\Enums\ProposalType;
 use App\Domain\Proposals\Exceptions\ProposalNotFoundException;
@@ -172,7 +171,7 @@ final class ErasureRaceTest extends ModuleTestCase
         $approve = fn () => $this->app->make(ProposalServiceInterface::class)->approve($reviewer->id, ProposalType::Event, $event->id);
         $this->startAnonymizing();
 
-        $this->assertWaitsFor('for update', $approve);
+        $this->assertWaitsFor('for no key update', $approve);
         DB::commit();
 
         try {
@@ -184,8 +183,8 @@ final class ErasureRaceTest extends ModuleTestCase
     }
 
     /**
-     * Approving does not hold the account: what keeps the note from outliving it is that the erasure
-     * goes through the author's proposals, and waits there, before it reaches the bookings.
+     * The core holds the author's account while it approves (core#1197), so the erasure waits before
+     * it reads anything and no note written meanwhile outlives the account.
      */
     public function test_the_erasure_waits_for_an_approval_and_then_empties_its_booking(): void
     {
@@ -196,13 +195,7 @@ final class ErasureRaceTest extends ModuleTestCase
         $this->app->make(ProposalServiceInterface::class)->approve($reviewer->id, ProposalType::Event, $event->id);
         $this->assertSame('Llamar a Ana', BookingModel::query()->where('event_id', $event->id)->sole()->admin_notes);
 
-        try {
-            $this->onSecond($erase);
-            $this->fail('It did not wait for the approval');
-        } catch (PersonalDataErasureFailedException $exception) {
-            $this->assertSame(['core.proposals'], $exception->failedSources);
-        }
-
+        $this->assertWaitsFor('for no key update', $erase);
         DB::commit();
         $this->onSecond($erase);
 
@@ -268,7 +261,7 @@ final class ErasureRaceTest extends ModuleTestCase
     {
         try {
             $this->onSecond($attempt);
-            $this->fail('It did not wait for the erasure');
+            $this->fail('It did not wait');
         } catch (QueryException $exception) {
             $this->assertSame('55P03', $exception->getCode(), 'Expected a lock timeout');
             $this->assertStringContainsString($lock, $exception->getSql());

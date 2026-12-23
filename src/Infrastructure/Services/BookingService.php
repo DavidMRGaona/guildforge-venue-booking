@@ -371,9 +371,10 @@ final readonly class BookingService implements BookingServiceInterface
      * Taken before anything of the booking, as an erasure takes it: either the erasure finds the
      * new booking or this finds the account gone.
      *
-     * An approval does not wait for the account: it already holds the event, which the erasure
-     * needs too, and each would wait for the other. Holding the event is enough there, since the
-     * erasure cannot get past the author's proposals, let alone to the bookings, until it commits.
+     * An approval takes no lock here: the core holds the author's account before the proposal
+     * (core#1197), and a core older than that holds only the proposal, which the erasure needs too,
+     * so asking for the account then would leave each waiting for the other. Either way the erasure
+     * reaches the bookings only once the approval commits.
      *
      * @throws AccountUnavailableException
      */
