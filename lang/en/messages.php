@@ -94,6 +94,13 @@ return [
         'select_day' => 'Choose a day',
     ],
 
+    'settings' => [
+        'public_phone' => [
+            'heading' => 'The phone number will be public',
+            'description' => 'Anyone who opens a booking in the calendar will see the phone number of whoever made it, even without an account. Choose another visibility if that is not what you want.',
+        ],
+    ],
+
     'model' => [
         'bookable_resource' => [
             'singular' => 'bookable space',
@@ -143,13 +150,6 @@ return [
             'resource_unavailable' => ':resource no longer takes bookings. Choose another space or untick the request.',
             'already_started' => 'The event has already started: untick the request and, if still needed, book by hand in the panel.',
             'busy' => 'Another booking of :resource is being saved. Try again in a few seconds.',
-        ],
-    ],
-
-    'settings' => [
-        'public_phone' => [
-            'heading' => 'The phone number will be public',
-            'description' => 'Anyone who opens a booking in the calendar will see the phone number of whoever made it, even without an account. Choose another visibility if that is not what you want.',
         ],
     ],
 
