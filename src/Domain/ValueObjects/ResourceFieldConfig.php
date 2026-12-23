@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\VenueBookings\Domain\ValueObjects;
 
+use Modules\VenueBookings\Domain\Enums\BookingFieldType;
+
 final readonly class ResourceFieldConfig
 {
     /**
@@ -61,5 +63,42 @@ final readonly class ResourceFieldConfig
             $this->predefinedFields,
             fn (array $config): bool => (bool) ($config['enabled'] ?? false),
         );
+    }
+
+    /**
+     * Whether whoever books is asked the same, and the same people read it, however each one was
+     * saved: a form leaves out what a disabled field had and writes what it had not.
+     */
+    public function asksTheSameAs(self $other): bool
+    {
+        return $this->whatIsAsked() === $other->whatIsAsked();
+    }
+
+    /**
+     * @return array{array<string, array{bool, string}>, list<list<mixed>>}
+     */
+    private function whatIsAsked(): array
+    {
+        $predefined = [];
+        foreach ($this->getEnabledPredefinedFields() as $key => $field) {
+            $visibility = $field['visibility'] ?? '';
+            $predefined[$key] = [
+                (bool) ($field['required'] ?? false),
+                $visibility !== '' ? $visibility : BookingFieldConfig::visibilityWhenNotSaved($key)->value,
+            ];
+        }
+        ksort($predefined);
+
+        // Their order is the one of the booking form
+        $custom = array_map(static fn (array $field): array => [
+            $field['key'],
+            $field['label'],
+            $field['type'],
+            $field['required'],
+            $field['visibility'],
+            $field['type'] === BookingFieldType::Select->value ? (string) ($field['options'] ?? '') : '',
+        ], array_values($this->customFields));
+
+        return [$predefined, $custom];
     }
 }

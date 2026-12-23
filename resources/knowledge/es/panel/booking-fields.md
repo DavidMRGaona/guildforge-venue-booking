@@ -57,7 +57,7 @@ Guarda el espacio para aplicar los cambios. Las reservas que ya existen conserva
 
 En **Sistema** → **Configuración** → **Reservas** están las secciones **Campos predefinidos (plantilla por defecto)** y **Campos personalizados (plantilla por defecto)**. Son los campos con los que empieza un espacio nuevo: al crearlo, la pestaña **Campos de reserva** ya sale con la plantilla, y puedes cambiar lo que quieras antes de guardar.
 
-Al guardar, el espacio se queda con sus propios campos. Si después cambias la plantilla, los espacios que ya guardaron los suyos no cambian: edita cada uno. Un espacio que no tiene campos propios guardados usa la plantilla.
+Al guardar, el espacio se queda con sus propios campos. Si después cambias la plantilla, los espacios que ya guardaron los suyos no cambian: edita cada uno. Un espacio que no tiene campos propios guardados usa la plantilla: al editarlo, la pestaña ya sale con ella. Lo sigue haciendo mientras no toques sus campos, y si cambias alguno se queda con los suyos.
 
 ## Mesas y campañas
 
