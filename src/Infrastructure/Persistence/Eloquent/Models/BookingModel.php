@@ -40,7 +40,8 @@ use Modules\VenueBookings\Infrastructure\Services\BookingSettingsReader;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read BookableResourceModel $resource
- * @property-read UserModel $user
+ * @property-read UserModel|null $user
+ * @property-read UserModel|null $account
  */
 final class BookingModel extends Model
 {
@@ -149,5 +150,23 @@ final class BookingModel extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(UserModel::class, 'user_id');
+    }
+
+    /**
+     * Whoever booked, deactivated accounts included.
+     *
+     * @return BelongsTo<UserModel, $this>
+     */
+    public function account(): BelongsTo
+    {
+        return $this->belongsTo(UserModel::class, 'user_id')->withTrashed();
+    }
+
+    /**
+     * Whether whoever booked names nobody any more: nothing is written about them either.
+     */
+    public function isOfAnonymizedAccount(): bool
+    {
+        return $this->account?->anonymized_at !== null;
     }
 }

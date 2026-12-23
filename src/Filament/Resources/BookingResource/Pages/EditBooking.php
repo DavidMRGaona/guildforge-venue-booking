@@ -18,12 +18,14 @@ use Modules\VenueBookings\Application\DTOs\MoveBookingDTO;
 use Modules\VenueBookings\Application\Services\BookingFieldConfigServiceInterface;
 use Modules\VenueBookings\Application\Services\BookingServiceInterface;
 use Modules\VenueBookings\Domain\Enums\BookingStatus;
+use Modules\VenueBookings\Domain\Exceptions\AccountUnavailableException;
 use Modules\VenueBookings\Domain\Exceptions\BookingNotEndedException;
 use Modules\VenueBookings\Domain\Exceptions\BookingNotStartedException;
 use Modules\VenueBookings\Domain\Exceptions\InvalidStatusTransitionException;
 use Modules\VenueBookings\Filament\Resources\BookingResource;
 use Modules\VenueBookings\Filament\Resources\BookingResource\Pages\Concerns\ShowsBookingRefusals;
 use Modules\VenueBookings\Infrastructure\Persistence\Eloquent\Models\BookingModel;
+use Modules\VenueBookings\Infrastructure\Services\BookingEditor;
 
 final class EditBooking extends EditRecord
 {
@@ -201,9 +203,21 @@ final class EditBooking extends EditRecord
             }
         }
 
-        $record->update($data);
+        try {
+            app(BookingEditor::class)->save($record, $data);
+        } catch (AccountUnavailableException $exception) {
+            $this->refuse($exception);
+        }
 
         return $record;
+    }
+
+    /**
+     * Shows what was stored: a page left open would otherwise send again what was erased meanwhile.
+     */
+    protected function afterSave(): void
+    {
+        $this->fillForm();
     }
 
     /**

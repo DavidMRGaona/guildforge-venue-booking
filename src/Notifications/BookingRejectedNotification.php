@@ -10,6 +10,7 @@ use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Domain\Mail\Content\MailContentDocument;
 use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -20,7 +21,7 @@ use Modules\VenueBookings\Notifications\EditableMails\BookingMailSample;
 use Modules\VenueBookings\Notifications\EditableMails\BookingRejectedEditableMail;
 use Modules\VenueBookings\VenueBookingsServiceProvider;
 
-final class BookingRejectedNotification extends Notification implements HasMailCategory, HasMailSubject, HasSiteNotification, ShouldQueue
+final class BookingRejectedNotification extends Notification implements HasMailCategory, HasMailSubject, HasSiteNotification, ShouldBeEncrypted, ShouldQueue
 {
     use AnnouncesOnSite;
     use BuildsEditableBookingMail;

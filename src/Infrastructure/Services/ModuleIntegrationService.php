@@ -199,7 +199,6 @@ final class ModuleIntegrationService implements ModuleIntegrationServiceInterfac
         } catch (\Throwable $e) {
             Log::warning("[venue-bookings] game-tables integration failed in {$method}", [
                 'exception' => $e::class,
-                'message' => $e->getMessage(),
             ]);
 
             return null;

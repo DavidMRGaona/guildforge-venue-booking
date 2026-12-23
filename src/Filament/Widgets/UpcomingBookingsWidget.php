@@ -47,6 +47,7 @@ final class UpcomingBookingsWidget extends BaseWidget
 
                 TextColumn::make('user.name')
                     ->label(__('venue-bookings::messages.fields.user'))
+                    ->placeholder(__('venue-bookings::messages.fields.account_gone'))
                     ->limit(20)
                     ->visibleFrom('lg'),
 

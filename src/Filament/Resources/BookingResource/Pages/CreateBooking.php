@@ -78,18 +78,14 @@ final class CreateBooking extends CreateRecord
     protected function handleRecordCreation(array $data): Model
     {
         try {
-            $booking = app(BookingServiceInterface::class)->createBookingAsStaff(CreateBookingDTO::fromArray($data));
+            $booking = app(BookingServiceInterface::class)->createBookingAsStaff(
+                CreateBookingDTO::fromArray($data),
+                adminNotes: is_string($data['admin_notes'] ?? null) ? $data['admin_notes'] : null,
+            );
         } catch (DomainException|InvalidArgumentException $exception) {
             $this->refuse($exception);
         }
 
-        $record = BookingModel::query()->findOrFail($booking->id);
-
-        // The service does not take the staff's notes
-        if (($data['admin_notes'] ?? null) !== null) {
-            $record->update(['admin_notes' => $data['admin_notes']]);
-        }
-
-        return $record;
+        return BookingModel::query()->findOrFail($booking->id);
     }
 }

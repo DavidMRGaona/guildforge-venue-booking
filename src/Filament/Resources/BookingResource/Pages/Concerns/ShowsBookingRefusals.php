@@ -9,6 +9,7 @@ use Filament\Notifications\Notification;
 use Filament\Support\Exceptions\Halt;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
+use Modules\VenueBookings\Domain\Exceptions\AccountUnavailableException;
 use Modules\VenueBookings\Domain\Exceptions\BookableResourceUnavailableException;
 use Modules\VenueBookings\Domain\Exceptions\BookingAlreadyStartedException;
 use Modules\VenueBookings\Domain\Exceptions\BookingBusyException;
@@ -26,6 +27,7 @@ trait ShowsBookingRefusals
     private function refuse(DomainException|InvalidArgumentException $exception): never
     {
         [$field, $key] = match (true) {
+            $exception instanceof AccountUnavailableException => ['user_id', 'account_unavailable'],
             $exception instanceof BookableResourceUnavailableException => ['resource_id', 'resource_unavailable'],
             $exception instanceof BookingAlreadyStartedException => ['start_time', 'already_started'],
             $exception instanceof SlotUnavailableException => ['start_time', 'slot_unavailable'],

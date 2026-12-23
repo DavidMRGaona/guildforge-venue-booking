@@ -23,6 +23,7 @@ use Modules\VenueBookings\Application\Services\SlotAvailabilityServiceInterface;
 use Modules\VenueBookings\Domain\Entities\BookableResource;
 use Modules\VenueBookings\Domain\Entities\Booking;
 use Modules\VenueBookings\Domain\Entities\OperatingSchedule;
+use Modules\VenueBookings\Domain\Exceptions\AccountUnavailableException;
 use Modules\VenueBookings\Domain\Exceptions\BookableResourceUnavailableException;
 use Modules\VenueBookings\Domain\Exceptions\BookingAlreadyStartedException;
 use Modules\VenueBookings\Domain\Exceptions\BookingBusyException;
@@ -162,6 +163,8 @@ final readonly class BookingProposalRequest implements ChecksProposalRequestEarl
                 endTime: $endTime,
                 eventId: $eventId->value(),
             ), adminNotes: is_string($note) ? $note : null);
+        } catch (AccountUnavailableException) {
+            throw ProposalRequestRefusedException::because(__(self::MESSAGES.'refusals.no_author'));
         } catch (SlotUnavailableException) {
             throw ProposalRequestRefusedException::because(__(self::MESSAGES.'refusals.slot_taken', $replacements));
         } catch (SlotOutsideScheduleException|MinimumSlotsNotMetException|MaximumSlotsExceededException) {

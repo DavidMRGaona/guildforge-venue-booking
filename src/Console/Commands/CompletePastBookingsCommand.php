@@ -58,7 +58,9 @@ final class CompletePastBookingsCommand extends Command
                 // One broken booking must not stop the others
                 Log::error('venue-bookings:complete-past could not complete a booking', [
                     'booking_id' => $candidate->id->value,
-                    'exception' => $e,
+                    // Never its message: a database error carries the row, texts included
+                    'exception' => $e::class,
+                    'at' => $e->getFile().':'.$e->getLine(),
                 ]);
             }
         }

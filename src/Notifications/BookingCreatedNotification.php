@@ -12,16 +12,18 @@ use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
 use App\Application\SiteNotifications\DTOs\SiteNotificationGroupDTO;
 use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Modules\VenueBookings\Application\Services\BookingAccountInterface;
 use Modules\VenueBookings\Domain\Entities\Booking;
 use Modules\VenueBookings\Filament\Resources\BookingResource;
 use Modules\VenueBookings\Notifications\Concerns\AnnouncesOnSite;
 use Modules\VenueBookings\Notifications\Concerns\FormatsBookingDate;
 use Modules\VenueBookings\VenueBookingsServiceProvider;
 
-final class BookingCreatedNotification extends Notification implements HasMailCategory, HasMailSubject, HasSiteNotification, ShouldQueue
+final class BookingCreatedNotification extends Notification implements HasMailCategory, HasMailSubject, HasSiteNotification, ShouldBeEncrypted, ShouldQueue
 {
     use AnnouncesOnSite;
     use FormatsBookingDate;
@@ -53,6 +55,15 @@ final class BookingCreatedNotification extends Notification implements HasMailCa
     public function via(object $notifiable): array
     {
         return ['mail', HasSiteNotification::CHANNEL];
+    }
+
+    /**
+     * Asked again when it is delivered: it names whoever booked, who may have been anonymized while
+     * it waited.
+     */
+    public function shouldSend(object $notifiable, string $channel): bool
+    {
+        return $this->actorId === null || ! app(BookingAccountInterface::class)->isAnonymized($this->actorId);
     }
 
     public function toMail(object $notifiable): MailMessage
