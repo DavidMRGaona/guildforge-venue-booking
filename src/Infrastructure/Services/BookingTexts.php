@@ -64,19 +64,22 @@ final class BookingTexts
     }
 
     /**
-     * The texts of a booking handed to somebody else: only what was written again for them. A text
-     * that comes as it was stored was written about the person who had it.
+     * The texts of a booking handed to somebody else: only what was written for them. Unless it is
+     * known to be so, a text that comes as it was stored was written about the person who had it.
      *
      * @param  array<string, mixed>  $data  what the form sent
+     * @param  bool  $writtenForThem  whether the form was emptied for them before it was filled:
+     *                                then the same answer again is an answer of theirs
      * @return array<string, mixed>
      */
-    public static function forSomebodyElse(BookingModel $stored, array $data): array
+    public static function forSomebodyElse(BookingModel $stored, array $data, bool $writtenForThem = false): array
     {
+        $isTheirs = static fn (mixed $value, mixed $before): bool => $writtenForThem || self::isRewritten($value, $before);
         $before = self::formValues($stored->getAttribute('field_values'));
         $fields = array_values(array_filter(
             self::fields($data['field_values'] ?? null),
             static fn (array $field): bool => self::isHeadcount($field)
-                || self::isRewritten($field['value'] ?? null, $before[(string) ($field['field_key'] ?? '')] ?? null),
+                || $isTheirs($field['value'] ?? null, $before[(string) ($field['field_key'] ?? '')] ?? null),
         ));
 
         return [
@@ -84,8 +87,8 @@ final class BookingTexts
             'field_values' => array_key_exists(BookingFieldConfig::NUM_PARTICIPANTS_KEY, self::formValues($data['field_values'] ?? null))
                 ? ($fields ?: null)
                 : ([...$fields, ...(self::emptied($stored->getAttribute('field_values'))['field_values'] ?? [])] ?: null),
-            'cancellation_reason' => self::isRewritten($data['cancellation_reason'] ?? null, $stored->cancellation_reason) ? $data['cancellation_reason'] : null,
-            'admin_notes' => self::isRewritten($data['admin_notes'] ?? null, $stored->admin_notes) ? $data['admin_notes'] : null,
+            'cancellation_reason' => $isTheirs($data['cancellation_reason'] ?? null, $stored->cancellation_reason) ? ($data['cancellation_reason'] ?? null) : null,
+            'admin_notes' => $isTheirs($data['admin_notes'] ?? null, $stored->admin_notes) ? ($data['admin_notes'] ?? null) : null,
         ];
     }
 

@@ -8,6 +8,7 @@ use App\Application\Services\UserServiceInterface;
 use App\Domain\PersonalData\ValueObjects\PersonalDataSubject;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Illuminate\Support\Facades\Event;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Modules\VenueBookings\Application\Services\BookingAccountInterface;
@@ -123,6 +124,109 @@ final class HandingBookingsOverTest extends ModuleTestCase
         $this->assertSame([['num_participants', 8]], $this->stored($row));
     }
 
+    public function test_the_same_answers_given_again_for_the_new_person_are_kept(): void
+    {
+        $this->askForMore();
+
+        $this->editing()
+            ->set('data.user_id', $this->other->id)
+            ->assertSet('data.field_values.role', null)
+            ->assertSet('data.field_values.keys', null)
+            ->set('data.field_values.role', 'director')
+            ->set('data.field_values.keys', true)
+            ->set('data.field_values.activity_name', 'Cumpleaños')
+            ->set('data.admin_notes', 'Trae llaves')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $row = $this->booking->refresh();
+        $this->assertSame([$this->other->id, 'Trae llaves', null], [$row->user_id, $row->admin_notes, $row->cancellation_reason]);
+        $this->assertEquals(
+            ['activity_name' => 'Cumpleaños', 'num_participants' => 8, 'role' => 'director', 'keys' => true],
+            array_column($this->stored($row), 1, 0),
+        );
+    }
+
+    /** Between the page sending its fields and the editor holding the booking */
+    public function test_the_answers_for_the_new_person_are_kept_when_the_first_is_erased_meanwhile(): void
+    {
+        $open = BookingModel::query()->findOrFail($this->booking->id);
+        $this->app->make(UserServiceInterface::class)->anonymize($this->ana->id);
+
+        $this->app->make(BookingEditor::class)->save($open, [
+            'user_id' => $this->other->id,
+            'field_values' => $this->fields('Partida de rol', 5, '600999888'),
+            'admin_notes' => 'Pagada',
+        ], $this->ana->id, $this->other->id);
+
+        $row = $this->booking->refresh();
+        $this->assertSame([$this->other->id, 'Pagada'], [$row->user_id, $row->admin_notes]);
+        $this->assertSame([['activity_name', 'Partida de rol'], ['num_participants', 5], ['contact_phone', '600999888']], $this->stored($row));
+    }
+
+    public function test_a_page_emptied_for_somebody_who_has_the_booking_already_leaves_their_texts(): void
+    {
+        $page = $this->editing()->set('data.user_id', $this->other->id);
+        $this->booking->update(['user_id' => $this->other->id, 'admin_notes' => 'Escrito desde otra página']);
+
+        $page->call('save')->assertHasNoErrors();
+
+        $this->assertSame('Escrito desde otra página', $this->booking->refresh()->admin_notes);
+    }
+
+    public function test_the_page_forgets_whom_it_was_emptied_for_once_somebody_else_is_chosen(): void
+    {
+        $third = UserModel::factory()->create();
+
+        $this->editing()
+            ->assertSet('emptiedFor', '')
+            ->set('data.user_id', $this->other->id)
+            ->assertSet('emptiedFor', $this->other->id)
+            ->set('data.admin_notes', 'Solo para la segunda')
+            ->set('data.user_id', $third->id)
+            ->assertSet('emptiedFor', $third->id)
+            ->assertSet('data.admin_notes', null)
+            ->set('data.user_id', $this->ana->id)
+            ->assertSet('emptiedFor', '')
+            ->set('data.user_id', $third->id)
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertSet('emptiedFor', '')
+            ->assertSet('filledFor', $third->id);
+
+        $this->assertNull($this->booking->refresh()->admin_notes);
+    }
+
+    public function test_a_crafted_request_cannot_say_the_page_was_emptied(): void
+    {
+        $this->expectException(CannotUpdateLockedPropertyException::class);
+
+        $this->editing()->set('emptiedFor', $this->other->id);
+    }
+
+    public function test_a_crafted_request_that_skips_the_emptying_brings_no_texts(): void
+    {
+        $page = $this->editing();
+        // The whole form at once: no field of its own changes, so nothing is emptied
+        $page->set('data', [...$page->get('data'), 'user_id' => $this->other->id])
+            ->assertSet('emptiedFor', '')
+            ->assertSet('data.admin_notes', 'Llamar a Ana')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $row = $this->booking->refresh();
+        $this->assertSame([$this->other->id, null, null], [$row->user_id, $row->admin_notes, $row->cancellation_reason]);
+        $this->assertSame([['num_participants', 8]], array_map(static fn (array $field): array => [$field[0], (int) $field[1]], $this->stored($row)));
+    }
+
+    public function test_texts_sent_together_with_the_new_person_are_emptied_too(): void
+    {
+        $this->editing()
+            ->update(updates: ['data.user_id' => $this->other->id, 'data.admin_notes' => 'Llamar a Ana', 'data.field_values.contact_phone' => '600123456'])
+            ->assertSet('data.admin_notes', null)
+            ->assertSet('data.field_values.contact_phone', null);
+    }
+
     public function test_going_back_to_the_same_person_brings_their_texts_back(): void
     {
         $this->editing()
@@ -176,6 +280,20 @@ final class HandingBookingsOverTest extends ModuleTestCase
 
         $this->assertSame('2026-11-20', $this->booking->refresh()->date->format('Y-m-d'));
         Event::assertNotDispatched(BookingMoved::class);
+    }
+
+    /** A required select and a switch, answered for Ana */
+    private function askForMore(): void
+    {
+        config()->set('modules.settings.venue-bookings.custom_fields', [
+            ['key' => 'role', 'label' => 'Rol', 'type' => 'select', 'required' => true, 'visibility' => 'public', 'options' => "director\njugador"],
+            ['key' => 'keys', 'label' => 'Lleva llaves', 'type' => 'toggle', 'required' => false, 'visibility' => 'public'],
+        ]);
+        $this->booking->update(['field_values' => [
+            ...$this->fields('Cumpleaños', 8, '600123456'),
+            ['field_key' => 'role', 'field_label' => 'Rol', 'value' => 'director', 'visibility' => 'public'],
+            ['field_key' => 'keys', 'field_label' => 'Lleva llaves', 'value' => true, 'visibility' => 'public'],
+        ]]);
     }
 
     /**

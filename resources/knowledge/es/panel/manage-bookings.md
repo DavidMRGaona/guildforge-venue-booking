@@ -45,7 +45,7 @@ Puedes cambiar:
 - El **Espacio**, la **Fecha**, la **Hora de inicio** y la **Hora de fin**, para moverla. La nueva franja debe coincidir con los turnos del espacio y no solaparse con otra reserva. No puedes poner un inicio que ya haya pasado. Si mantienes el inicio, una reserva en curso sí puede alargarse o cambiar de espacio. Las reservas ya terminadas (completadas, canceladas, rechazadas, no presentadas o caducadas) se mueven sin comprobaciones, para corregir el registro.
 - El **Estado**, solo a los que permite el estado actual. **Caducada** no se elige a mano: la pone la web sola. Es la única forma de marcar a mano una reserva confirmada como **Completada**. El **Motivo de cancelación** se usa como motivo si la cancelas o la rechazas desde aquí.
 - Las **Notas del administrador**: solo las ve quien tiene **Gestionar reservas**, también en el calendario de la web. La persona que reserva puede leerlas si pide una copia de sus datos, así que no escribas en ellas datos de otras personas.
-- El **Usuario**, para pasar la reserva a otra persona. Al elegirla se vacía lo escrito para la anterior (los datos del formulario, el motivo y las notas), menos el número de participantes. Escribe solo lo que valga para la persona nueva: si repites un texto igual que estaba, no se guarda.
+- El **Usuario**, para pasar la reserva a otra persona. Al elegirla se vacía lo escrito para la anterior (los datos del formulario, el motivo y las notas), menos el número de participantes. Escribe solo lo que valga para la persona nueva. Si vuelves a la anterior sin guardar, se recupera lo que había guardado, no lo que estuvieras escribiendo.
 - El evento, los datos del formulario y, si tu web tiene mesas de rol, la mesa o campaña asociada.
 
 Si mueves una reserva pendiente o confirmada, a la persona le llega el correo "Reserva modificada" con el espacio, la fecha y el horario nuevos y los de antes, si **Notificar al cambiar el espacio, la fecha o el horario de una reserva** está activado en la configuración. Para no enviarlo en un guardado concreto (por ejemplo, al corregir un error al teclear), apaga **Avisar del cambio por correo** antes de pulsar **Guardar cambios**. Mover una reserva ya terminada no envía nada.
@@ -56,7 +56,7 @@ En **Usuario** pone **Cuenta dada de baja**. Mientras dura el plazo de gracia de
 
 Cuando la cuenta se borra del todo:
 
-- Sus reservas futuras se cancelan solas y el espacio queda libre. Las que están enlazadas a un evento, una mesa, una campaña o un torneo se quedan, porque la actividad puede seguir. Cancélalas a mano si ya no hacen falta. Si la mesa, la campaña o el torneo ya no existe, la reserva tampoco se cancela sola: en su campo pone **Ya no disponible** y el espacio sigue ocupado hasta que la canceles.
+- Sus reservas futuras se cancelan solas y el espacio queda libre. Las que están enlazadas a un evento, una mesa, una campaña o un torneo se quedan, porque la actividad puede seguir. Cancélalas a mano si ya no hacen falta. Si la mesa, la campaña o el torneo ya no existe, la reserva tampoco se cancela sola y el espacio sigue ocupado hasta que la canceles. En el campo de la mesa o la campaña puede poner **Ya no disponible**.
 - Las reservas pasadas se conservan con el espacio, la fecha, el horario, el estado y el número de participantes.
 - Lo que se escribió en ellas se borra: los demás datos del formulario, el motivo y las **Notas del administrador**. Esas reservas ya no admiten textos nuevos.
 

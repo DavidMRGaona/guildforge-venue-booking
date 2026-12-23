@@ -40,10 +40,12 @@ final readonly class BookingEditor
      * @param  array<string, mixed>  $data
      * @param  string|null  $filledFor  whoever had the booking when the page was filled; null for
      *                                  whoever $booking says
+     * @param  string|null  $emptiedFor  the person the page emptied the texts for, if it did: what
+     *                                   comes for them was written afterwards
      *
      * @throws AccountUnavailableException when it is handed to an account that is gone
      */
-    public function save(BookingModel $booking, array $data, ?string $filledFor = null): void
+    public function save(BookingModel $booking, array $data, ?string $filledFor = null, ?string $emptiedFor = null): void
     {
         $filledFor ??= $booking->user_id;
         $person = $this->personChosen($data, $filledFor);
@@ -52,7 +54,7 @@ final readonly class BookingEditor
         // page was filled for: a page opened a while ago would bring either back
         unset($data['status'], $data['user_id']);
 
-        DB::transaction(function () use ($booking, $data, $filledFor, $person): void {
+        DB::transaction(function () use ($booking, $data, $filledFor, $person, $emptiedFor): void {
             // The account first, then the booking: the order an erasure takes them in
             if ($person !== null) {
                 $this->accounts->hold($person);
@@ -62,13 +64,18 @@ final readonly class BookingEditor
             BookingModel::query()->whereKey($booking->getKey())->lockForUpdate()->value('id');
             $booking->refresh();
 
+            $handedOver = $person !== null && ! $this->same($person, $booking->user_id);
+            // Another page may have handed it over already: what this one holds would then replace
+            // texts of theirs that it never showed
+            $writtenForThem = $handedOver && $emptiedFor !== null && $this->same($person, $emptiedFor);
+
             // Written about somebody who no longer has the booking, or who names nobody any more
-            if (! $this->same($filledFor, $booking->user_id) || $this->accounts->isAnonymized($booking->user_id)) {
+            if (! $writtenForThem && (! $this->same($filledFor, $booking->user_id) || $this->accounts->isAnonymized($booking->user_id))) {
                 $data = array_diff_key($data, array_flip(BookingTexts::COLUMNS));
             }
 
-            if ($person !== null && ! $this->same($person, $booking->user_id)) {
-                $data = [...$data, ...BookingTexts::forSomebodyElse($booking, $data)];
+            if ($handedOver) {
+                $data = [...$data, ...BookingTexts::forSomebodyElse($booking, $data, $writtenForThem)];
             }
 
             $booking->update($data);

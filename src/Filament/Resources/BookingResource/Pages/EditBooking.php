@@ -47,6 +47,13 @@ final class EditBooking extends EditRecord
     #[Locked]
     public string $filledFor = '';
 
+    /**
+     * Whoever the texts were emptied for since the form was filled, or nobody: what the form holds
+     * for them was written afterwards. Set by the person select of BookingResource.
+     */
+    #[Locked]
+    public string $emptiedFor = '';
+
     public function getTitle(): string
     {
         return __('venue-bookings::messages.pages.edit_booking');
@@ -70,6 +77,7 @@ final class EditBooking extends EditRecord
     {
         $data['field_values'] = BookingTexts::formValues($data['field_values'] ?? null);
         $this->filledFor = (string) ($data['user_id'] ?? '');
+        $this->emptiedFor = '';
         $data['notify_owner'] = true;
 
         return $data;
@@ -172,7 +180,7 @@ final class EditBooking extends EditRecord
 
         // Before the status, so the reason that goes with it is the one that may be kept
         try {
-            app(BookingEditor::class)->save($record, $data, $this->filledFor);
+            app(BookingEditor::class)->save($record, $data, $this->filledFor, $this->emptiedFor);
         } catch (AccountUnavailableException $exception) {
             $this->refuse($exception);
         }

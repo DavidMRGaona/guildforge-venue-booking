@@ -141,7 +141,8 @@ final class BookingResource extends BaseResource
     /**
      * What is written in a booking is about whoever has it. Choosing somebody else empties it in
      * sight, so the staff write again what holds for the new person; going back brings it back.
-     * BookingEditor decides it again when saving.
+     * The page remembers whom it was emptied for, so BookingEditor knows when saving that what comes
+     * was written for them.
      */
     private static function textsFollowThePerson(mixed $livewire, ?BookingModel $record, ?string $state, Get $get, Set $set): void
     {
@@ -160,6 +161,7 @@ final class BookingResource extends BaseResource
 
         $set('cancellation_reason', $texts['cancellation_reason']);
         $set('admin_notes', $texts['admin_notes']);
+        $livewire->emptiedFor = $isTheirs ? '' : (string) $state;
     }
 
     /**
