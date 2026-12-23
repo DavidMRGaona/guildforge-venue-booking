@@ -118,10 +118,12 @@ final class BookingApiController extends Controller
 
         $associationKeys = ['game_table_id', 'campaign_id', 'tournament_id'];
 
-        // Whoever booked reads back what the booking holds, as in «Mis reservas»
+        // Whoever booked reads back their own phone and notes; any other field follows its visibility,
+        // since the staff may have filled one in for themselves
         $filteredFieldValues = array_values(array_filter(
             $dto->fieldValues,
-            fn (array $fv): bool => ($isBooker || in_array($fv['field_key'], $visibleFieldKeys, true))
+            fn (array $fv): bool => (in_array($fv['field_key'], $visibleFieldKeys, true)
+                    || ($isBooker && BookingFieldConfig::isPersonalKey($fv['field_key'])))
                 && ! in_array($fv['field_key'], $associationKeys, true),
         ));
 

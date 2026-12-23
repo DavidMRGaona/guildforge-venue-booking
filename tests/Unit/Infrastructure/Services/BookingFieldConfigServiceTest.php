@@ -139,14 +139,16 @@ final class BookingFieldConfigServiceTest extends TestCase
                 ['key' => 'deposit', 'label' => 'Fianza', 'type' => 'text', 'required' => false, 'visibility' => 'admin_only'],
             ],
         ]);
+        // Somebody with no role nor permission, told without the database
+        $service = new BookingFieldConfigService($this->moduleIntegration, $this->resourceRepository, $this->createStub(AuthorizationServiceInterface::class));
         $person = UserModel::factory()->make();
 
         $keys = static fn (array $fields): array => array_column($fields, 'key');
 
-        $this->assertSame(['num_participants', 'contact_phone', 'notes'], $keys($this->service->getFormFields($this->resourceId, $person)));
-        $this->assertSame(['num_participants'], $keys($this->service->getVisibleFields($this->resourceId, $person)));
-        $this->assertSame([], $keys($this->service->getFormFields($this->resourceId, null)));
-        $rules = $this->service->getValidationRules($this->resourceId, $person);
+        $this->assertSame(['num_participants', 'contact_phone', 'notes'], $keys($service->getFormFields($this->resourceId, $person)));
+        $this->assertSame(['num_participants'], $keys($service->getVisibleFields($this->resourceId, $person)));
+        $this->assertSame([], $keys($service->getFormFields($this->resourceId, null)));
+        $rules = $service->getValidationRules($this->resourceId, $person);
         $this->assertSame(['required', 'string', 'max:255'], $rules['field_values.contact_phone']);
         $this->assertSame(['nullable', 'string', 'max:2000'], $rules['field_values.notes']);
         $this->assertArrayNotHasKey('field_values.deposit', $rules);

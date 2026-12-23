@@ -52,12 +52,17 @@ final readonly class BookingFieldConfig
      */
     public static function visibilityWhenNotSaved(string $key): FieldVisibility
     {
-        return in_array($key, self::PERSONAL_KEYS, true) ? FieldVisibility::AdminOnly : FieldVisibility::Authenticated;
+        return self::isPersonalKey($key) ? FieldVisibility::AdminOnly : FieldVisibility::Authenticated;
+    }
+
+    public static function isPersonalKey(string $key): bool
+    {
+        return in_array($key, self::PERSONAL_KEYS, true);
     }
 
     public function isPersonal(): bool
     {
-        return in_array($this->key, self::PERSONAL_KEYS, true);
+        return self::isPersonalKey($this->key);
     }
 
     public function isAssociation(): bool

@@ -38,7 +38,7 @@ Quien no ve un campo tampoco lo rellena: un campo **Con permiso** no sale en el 
 
 El **Teléfono de contacto** y las **Notas** son distintos: se piden siempre a quien reserva, y la visibilidad solo decide quién los lee después. Empiezan en **Solo administradores**. Un campo personalizado empieza en **Usuarios registrados**.
 
-La propia persona siempre ve los datos de su reserva, en el calendario y en **Mis reservas**. Quien tiene **Gestionar reservas** los ve todos en la ficha de la reserva del panel.
+La propia persona siempre ve sus datos en **Mis reservas** y, en el calendario, su teléfono y sus notas. Quien tiene **Gestionar reservas** los ve todos en la ficha de la reserva del panel.
 
 > [!IMPORTANT]
 > Lo que se escribe en un campo **Público** lo puede leer cualquiera en el calendario. Al poner el teléfono en **Público** sale un aviso antes de guardar. Usa **Usuarios registrados** o más para teléfonos y otros datos personales.

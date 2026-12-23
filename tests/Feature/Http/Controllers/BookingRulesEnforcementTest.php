@@ -303,7 +303,9 @@ final class BookingRulesEnforcementTest extends ModuleTestCase
         $this->room->update(['field_config' => ['predefined_fields' => [
             'contact_phone' => ['enabled' => true, 'required' => true, 'visibility' => 'admin_only'],
             'notes' => ['enabled' => true, 'required' => false, 'visibility' => 'admin_only'],
-        ], 'custom_fields' => []]]);
+        ], 'custom_fields' => [
+            ['key' => 'deposit', 'label' => 'Fianza', 'type' => 'text', 'required' => false, 'visibility' => 'admin_only'],
+        ]]]);
 
         $this->actingAs($this->user)->get(route('bookings.index'))
             ->assertInertia(fn (AssertableInertia $page) => $page->where('resources', function (Collection $resources): bool {
@@ -321,12 +323,19 @@ final class BookingRulesEnforcementTest extends ModuleTestCase
             ])
             ->assertRedirect(route('bookings.my-bookings'));
 
-        $detail = route('bookings.api.show', BookingModel::query()->sole()->id);
+        // Filled in by the staff in the panel, for themselves
+        $booking = BookingModel::query()->sole();
+        $booking->update(['field_values' => [
+            ...($booking->field_values ?? []),
+            ['field_key' => 'deposit', 'field_label' => 'Fianza', 'value' => 'No devuelta', 'visibility' => 'admin_only'],
+        ]]);
+
+        $detail = route('bookings.api.show', $booking->id);
         $written = fn (): array => $this->getJson($detail)->assertOk()->collect('field_values')->pluck('value')->sort()->values()->all();
 
         $this->assertSame(['600123456', 'Llevo perro'], $written());
         $this->actingAs(UserModel::factory()->admin()->create());
-        $this->assertSame(['600123456', 'Llevo perro'], $written());
+        $this->assertSame(['600123456', 'Llevo perro', 'No devuelta'], $written());
         $this->actingAs(UserModel::factory()->create());
         $this->assertSame([], $written());
         auth()->logout();
