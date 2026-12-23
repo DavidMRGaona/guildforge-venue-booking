@@ -35,6 +35,8 @@ export default {
         no_past: 'You have no past bookings',
         slot_unavailable: 'Unavailable',
         consecutive_only: 'Only consecutive slots can be selected',
+        min_consecutive_required: 'Select at least {min} consecutive slots',
+        max_consecutive_reached: 'Maximum number of consecutive slots reached',
         loading: 'Loading...',
         error: 'Error loading data',
         eligibility_warning: 'You cannot make bookings',
