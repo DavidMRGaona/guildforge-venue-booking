@@ -146,6 +146,13 @@ return [
         ],
     ],
 
+    'settings' => [
+        'public_phone' => [
+            'heading' => 'The phone number will be public',
+            'description' => 'Anyone who opens a booking in the calendar will see the phone number of whoever made it, even without an account. Choose another visibility if that is not what you want.',
+        ],
+    ],
+
     'emails' => [
         'editable' => [
             'booking_received' => [
