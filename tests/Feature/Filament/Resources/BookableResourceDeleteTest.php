@@ -55,7 +55,7 @@ final class BookableResourceDeleteTest extends ModuleTestCase
         $this->booking(now()->addDays(9)->toDateString());
 
         $this->assertSame(
-            'Se borrarán también sus 3 reservas. 2 de ellas son futuras. No se puede deshacer.',
+            'Se borrarán también sus 3 reservas. 2 son futuras. No se puede deshacer.',
             $this->modalDescription(),
         );
     }
