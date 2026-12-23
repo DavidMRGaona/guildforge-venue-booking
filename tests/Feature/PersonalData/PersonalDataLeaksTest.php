@@ -174,6 +174,19 @@ final class PersonalDataLeaksTest extends ModuleTestCase
         $this->assertSame($user->id, $row->user_id);
     }
 
+    public function test_the_calendar_detail_says_the_account_is_gone_only_to_the_managers(): void
+    {
+        $user = UserModel::factory()->create();
+        $booking = $this->makeBooking('confirmed', $user, '2026-11-20');
+        $user->delete();
+
+        $this->getJson("/reservas/api/bookings/{$booking->id}")->assertOk()->assertJsonMissingPath('user_name');
+        $this->actingAs($this->manager())
+            ->getJson("/reservas/api/bookings/{$booking->id}")
+            ->assertOk()
+            ->assertJsonPath('user_name', 'Cuenta dada de baja');
+    }
+
     public function test_the_notes_field_warns_that_the_person_can_read_them(): void
     {
         $this->actingAsPanelAdmin();
