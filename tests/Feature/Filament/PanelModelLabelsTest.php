@@ -156,7 +156,11 @@ final class PanelModelLabelsTest extends ModuleTestCase
         $this->app->setLocale('en');
         $this->app->make('translator')->setFallback('es');
 
-        $this->assertSame('Pendiente', __('venue-bookings::messages.enums.booking_status.pending'));
+        // The example must be a key English does not have: once translated, choose another one.
+        $key = 'venue-bookings::messages.days.monday';
+        $this->assertFalse($this->app->make('translator')->hasForLocale($key, 'en'));
+
+        $this->assertSame('Lunes', __($key));
     }
 
     /**
