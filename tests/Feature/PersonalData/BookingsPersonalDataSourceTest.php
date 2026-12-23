@@ -12,6 +12,7 @@ use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Modules\VenueBookings\Domain\Enums\BookingStatus;
 use Modules\VenueBookings\Infrastructure\Persistence\Eloquent\Models\BookingModel;
 use Modules\VenueBookings\Infrastructure\PersonalData\BookingsPersonalDataSource;
 use Modules\VenueBookings\Tests\Support\MakesBookings;
@@ -138,6 +139,32 @@ final class BookingsPersonalDataSourceTest extends PersonalDataSourceTestCase
         $this->assertSame('Sí', $fields['¿Necesitas llave?']);
         $this->assertSame('Debe la fianza', $fields['Notas de la asociación']);
         $this->assertArrayNotHasKey('Vacío', $fields);
+    }
+
+    /** Without Spanish to fall back to, as a site may be set up, an untranslated text shows its key */
+    public function test_the_copy_in_english_shows_no_technical_key(): void
+    {
+        config()->set('app.fallback_locale', 'en');
+        app('translator')->setFallback('en');
+        app()->setLocale('en');
+        $user = UserModel::factory()->create();
+
+        foreach (BookingStatus::cases() as $status) {
+            $this->makeBooking($status->value, $user)->update([
+                'event_id' => EventModel::factory()->published()->create()->id,
+                'game_table_id' => (string) Str::uuid(),
+                'campaign_id' => (string) Str::uuid(),
+                'tournament_id' => (string) Str::uuid(),
+                'cancellation_reason' => 'Ill',
+                'admin_notes' => 'Paid',
+                'field_values' => [$this->field('needs_key', 'Key?', true)],
+            ]);
+        }
+
+        $copy = json_encode([$this->personalDataSource()->label(), $this->personalDataSource()->describe(), $this->exportOf($user)], JSON_THROW_ON_ERROR);
+
+        $this->assertStringNotContainsString('venue-bookings::', $copy);
+        $this->assertStringContainsString('Confirmed', $copy);
     }
 
     public function test_repeated_and_numeric_labels_do_not_break_the_copy(): void

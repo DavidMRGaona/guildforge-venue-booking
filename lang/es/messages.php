@@ -70,7 +70,7 @@ return [
         'association_unavailable' => 'Ya no disponible',
         'resource' => 'Espacio',
         'user' => 'Usuario',
-        'user_help' => 'La persona a cuyo nombre está la reserva puede leer todo lo escrito en ella si pide una copia de sus datos. Si cambias de persona, revisa antes los textos.',
+        'user_help' => 'La persona a cuyo nombre está la reserva puede leer todo lo escrito en ella si pide una copia de sus datos. Si eliges a otra persona, se vacía lo escrito para la anterior. Escribe solo lo que valga para la nueva.',
         'account_gone' => 'Cuenta dada de baja',
         'name' => 'Nombre',
         'slug' => 'Slug',

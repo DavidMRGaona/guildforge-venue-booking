@@ -11,44 +11,82 @@ use Modules\VenueBookings\Infrastructure\Persistence\Eloquent\Models\BookingMode
 
 /**
  * What the staff save from the edit page besides the move and the status, which BookingService
- * writes. The page may have been opened before the account was anonymized, so whether the booking
- * takes texts is decided again here.
+ * writes. The page may have been filled before the account was anonymized or the booking handed to
+ * somebody else, so what it may write is decided again here, with the booking held.
  */
 final readonly class BookingEditor
 {
-    /** What people write in a booking or about it */
-    public const array TEXTS = ['field_values', 'cancellation_reason', 'admin_notes'];
-
     public function __construct(private BookingAccountInterface $accounts) {}
 
     /**
+     * Whether the person chosen can have the booking, asked before anything else of the page is
+     * saved. It waits for an erasure under way; save() asks again.
+     *
      * @param  array<string, mixed>  $data
+     * @param  string  $filledFor  whoever had the booking when the page was filled
+     *
+     * @throws AccountUnavailableException
+     */
+    public function assertCanBeHandedOver(array $data, string $filledFor): void
+    {
+        $person = $this->personChosen($data, $filledFor);
+
+        if ($person !== null) {
+            DB::transaction(fn () => $this->accounts->hold($person));
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  string|null  $filledFor  whoever had the booking when the page was filled; null for
+     *                                  whoever $booking says
      *
      * @throws AccountUnavailableException when it is handed to an account that is gone
      */
-    public function save(BookingModel $booking, array $data): void
+    public function save(BookingModel $booking, array $data, ?string $filledFor = null): void
     {
-        // Its own ways of changing: a page opened a while ago would bring an old one back
-        unset($data['status']);
+        $filledFor ??= $booking->user_id;
+        $person = $this->personChosen($data, $filledFor);
 
-        DB::transaction(function () use ($booking, $data): void {
-            $person = $data['user_id'] ?? null;
+        // The status has its own ways of changing, and a person nobody chose now is only the one the
+        // page was filled for: a page opened a while ago would bring either back
+        unset($data['status'], $data['user_id']);
 
+        DB::transaction(function () use ($booking, $data, $filledFor, $person): void {
             // The account first, then the booking: the order an erasure takes them in
-            if (is_string($person) && strtolower($person) !== strtolower($booking->user_id)) {
+            if ($person !== null) {
                 $this->accounts->hold($person);
+                $data['user_id'] = $person;
             }
 
             BookingModel::query()->whereKey($booking->getKey())->lockForUpdate()->value('id');
             $booking->refresh();
 
-            // Texts about an account that names nobody would name them again, even when the
-            // booking is handed to somebody else in the same save
-            if ($this->accounts->isAnonymized($booking->user_id)) {
-                $data = array_diff_key($data, array_flip(self::TEXTS));
+            // Written about somebody who no longer has the booking, or who names nobody any more
+            if (! $this->same($filledFor, $booking->user_id) || $this->accounts->isAnonymized($booking->user_id)) {
+                $data = array_diff_key($data, array_flip(BookingTexts::COLUMNS));
+            }
+
+            if ($person !== null && ! $this->same($person, $booking->user_id)) {
+                $data = [...$data, ...BookingTexts::forSomebodyElse($booking, $data)];
             }
 
             $booking->update($data);
         });
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function personChosen(array $data, string $filledFor): ?string
+    {
+        $person = $data['user_id'] ?? null;
+
+        return is_string($person) && ! $this->same($person, $filledFor) ? $person : null;
+    }
+
+    private function same(string $one, string $other): bool
+    {
+        return strtolower($one) === strtolower($other);
     }
 }

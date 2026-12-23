@@ -18,9 +18,9 @@ use Illuminate\Support\Facades\DB;
 use Modules\VenueBookings\Application\Services\BookingMailSubjects;
 use Modules\VenueBookings\Application\Services\ModuleIntegrationServiceInterface;
 use Modules\VenueBookings\Domain\Enums\BookingStatus;
-use Modules\VenueBookings\Domain\ValueObjects\BookingFieldConfig;
 use Modules\VenueBookings\Infrastructure\Persistence\Eloquent\Models\BookingModel;
 use Modules\VenueBookings\Infrastructure\Services\BookingSettingsReader;
+use Modules\VenueBookings\Infrastructure\Services\BookingTexts;
 
 /**
  * The bookings of an account (venue-bookings#188): the booking itself, what was written in its form
@@ -37,9 +37,6 @@ final readonly class BookingsPersonalDataSource implements PersonalDataSourceInt
     public const string KEY = 'venue-bookings.bookings';
 
     private const string PREFIX = 'venue-bookings::personal_data.bookings.';
-
-    /** The longest number taken for a number of people: far shorter than a phone */
-    private const int HEADCOUNT_DIGITS = 5;
 
     public function __construct(
         private TimezoneServiceInterface $timezone,
@@ -133,11 +130,7 @@ final readonly class BookingsPersonalDataSource implements PersonalDataSourceInt
 
     private function forget(BookingModel $booking): void
     {
-        $changes = [
-            'field_values' => $this->headcount($booking),
-            'cancellation_reason' => null,
-            'admin_notes' => null,
-        ];
+        $changes = BookingTexts::emptied($booking->getAttribute('field_values'));
 
         if ($this->isLeftWithNobody($booking)) {
             // Without the usual event: it only tells whoever booked, who is leaving
@@ -168,24 +161,6 @@ final readonly class BookingsPersonalDataSource implements PersonalDataSourceInt
     }
 
     /**
-     * How many people came, the one answer that is part of the history of the space. A custom field
-     * may reuse its key, so only what reads as a number of people is kept.
-     *
-     * @return list<array<array-key, mixed>>|null
-     */
-    private function headcount(BookingModel $booking): ?array
-    {
-        $kept = array_values(array_filter(
-            $this->fields($booking),
-            static fn (array $field): bool => ($field['field_key'] ?? null) === BookingFieldConfig::NUM_PARTICIPANTS_KEY
-                && is_scalar($field['value'] ?? null)
-                && preg_match('/^\d{1,'.self::HEADCOUNT_DIGITS.'}$/D', (string) $field['value']) === 1,
-        ));
-
-        return $kept === [] ? null : $kept;
-    }
-
-    /**
      * What was written in the form, each with the name its field had then.
      *
      * @return list<array{question: string, answer: bool|int|float|string}>
@@ -194,7 +169,7 @@ final readonly class BookingsPersonalDataSource implements PersonalDataSourceInt
     {
         $answers = [];
 
-        foreach ($this->fields($booking) as $field) {
+        foreach (BookingTexts::fields($booking->getAttribute('field_values')) as $field) {
             $value = $field['value'] ?? null;
             $value = is_bool($value) || is_int($value) || is_float($value) ? $value : $this->textOf($value);
 
@@ -207,18 +182,6 @@ final readonly class BookingsPersonalDataSource implements PersonalDataSourceInt
         }
 
         return $answers;
-    }
-
-    /**
-     * As stored, leaving out what is not a field: one odd row must not stop every copy and erasure.
-     *
-     * @return list<array<array-key, mixed>>
-     */
-    private function fields(BookingModel $booking): array
-    {
-        $stored = $booking->getAttribute('field_values');
-
-        return array_values(array_filter(is_array($stored) ? $stored : [], is_array(...)));
     }
 
     private function textOf(mixed $value): string

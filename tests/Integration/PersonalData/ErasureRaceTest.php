@@ -4,8 +4,16 @@ declare(strict_types=1);
 
 namespace Modules\VenueBookings\Tests\Integration\PersonalData;
 
+use App\Application\Proposals\Services\EventProposalRequestServiceInterface;
+use App\Application\Proposals\Services\ProposalServiceInterface;
 use App\Application\Services\UserServiceInterface;
+use App\Domain\PersonalData\Exceptions\PersonalDataErasureFailedException;
+use App\Domain\Proposals\Enums\ProposalStatus;
+use App\Domain\Proposals\Enums\ProposalType;
+use App\Domain\Proposals\Exceptions\ProposalNotFoundException;
+use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -16,10 +24,12 @@ use Modules\VenueBookings\Application\DTOs\MoveBookingDTO;
 use Modules\VenueBookings\Application\Services\BookingServiceInterface;
 use Modules\VenueBookings\Domain\Exceptions\AccountUnavailableException;
 use Modules\VenueBookings\Infrastructure\Persistence\Eloquent\Models\BookingModel;
+use Modules\VenueBookings\Infrastructure\Proposals\BookingProposalRequest;
 use Modules\VenueBookings\Infrastructure\Services\BookingEditor;
 use Modules\VenueBookings\Tests\Support\MakesBookings;
 use Modules\VenueBookings\Tests\Support\OpensResourceEveryDay;
 use PHPUnit\Framework\Attributes\RequiresEnvironmentVariable;
+use Tests\Support\Authorization\CreatesUsersWithPermissions;
 use Tests\Support\Modules\ModuleTestCase;
 
 /**
@@ -35,6 +45,7 @@ use Tests\Support\Modules\ModuleTestCase;
 #[RequiresEnvironmentVariable('DB_CONNECTION', 'pgsql')]
 final class ErasureRaceTest extends ModuleTestCase
 {
+    use CreatesUsersWithPermissions;
     use MakesBookings;
     use OpensResourceEveryDay;
     use RefreshDatabase;
@@ -51,6 +62,8 @@ final class ErasureRaceTest extends ModuleTestCase
     private string $first;
 
     private UserModel $user;
+
+    private ?UserModel $reviewer = null;
 
     protected function setUp(): void
     {
@@ -150,6 +163,71 @@ final class ErasureRaceTest extends ModuleTestCase
 
         $this->expectException(AccountUnavailableException::class);
         $this->onSecond($hand);
+    }
+
+    public function test_approving_a_proposal_waits_for_the_erasure_and_no_longer_finds_it(): void
+    {
+        $event = $this->proposalAskingForTheRoom();
+        $reviewer = $this->reviewer();
+        $approve = fn () => $this->app->make(ProposalServiceInterface::class)->approve($reviewer->id, ProposalType::Event, $event->id);
+        $this->startAnonymizing();
+
+        $this->assertWaitsFor('for update', $approve);
+        DB::commit();
+
+        try {
+            $this->onSecond($approve);
+            $this->fail('The proposal should be gone');
+        } catch (ProposalNotFoundException) {
+            $this->assertSame(0, BookingModel::query()->where('resource_id', $this->room->id)->count());
+        }
+    }
+
+    /**
+     * Approving does not hold the account: what keeps the note from outliving it is that the erasure
+     * goes through the author's proposals, and waits there, before it reaches the bookings.
+     */
+    public function test_the_erasure_waits_for_an_approval_and_then_empties_its_booking(): void
+    {
+        $event = $this->proposalAskingForTheRoom();
+        $reviewer = $this->reviewer();
+        $erase = fn () => $this->app->make(UserServiceInterface::class)->anonymize($this->user->id);
+        DB::beginTransaction();
+        $this->app->make(ProposalServiceInterface::class)->approve($reviewer->id, ProposalType::Event, $event->id);
+        $this->assertSame('Llamar a Ana', BookingModel::query()->where('event_id', $event->id)->sole()->admin_notes);
+
+        try {
+            $this->onSecond($erase);
+            $this->fail('It did not wait for the approval');
+        } catch (PersonalDataErasureFailedException $exception) {
+            $this->assertSame(['core.proposals'], $exception->failedSources);
+        }
+
+        DB::commit();
+        $this->onSecond($erase);
+
+        // Emptied, and still the event's: it goes on without its author
+        $booking = BookingModel::query()->where('event_id', $event->id)->sole();
+        $this->assertNull($booking->admin_notes);
+        $this->assertSame('confirmed', $booking->status->value);
+    }
+
+    private function proposalAskingForTheRoom(): EventModel
+    {
+        $event = EventModel::factory()->proposal(ProposalStatus::PendingReview, $this->user)->create([
+            'start_date' => CarbonImmutable::parse('2026-11-20 18:00', self::VENUE_TIMEZONE),
+            'end_date' => CarbonImmutable::parse('2026-11-20 20:00', self::VENUE_TIMEZONE),
+        ]);
+        $this->app->make(EventProposalRequestServiceInterface::class)->saveRequested($event->id, [
+            BookingProposalRequest::KEY => ['wanted' => '1', 'values' => ['resource' => $this->room->id, 'note' => 'Llamar a Ana']],
+        ]);
+
+        return $event;
+    }
+
+    private function reviewer(): UserModel
+    {
+        return $this->reviewer ??= $this->editorWithPermissions(['events.view_any', 'events.update', 'events.review']);
     }
 
     /** Linked to a game table, so the erasure does not cancel it */

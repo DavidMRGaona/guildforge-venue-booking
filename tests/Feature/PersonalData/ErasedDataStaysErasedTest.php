@@ -79,6 +79,54 @@ final class ErasedDataStaysErasedTest extends ModuleTestCase
         $this->assertSame(['Partida de rol', null], array_column($row->field_values ?? [], 'value'));
     }
 
+    /** The first page still shows the texts of somebody erased, for a booking that is another's by now */
+    public function test_a_page_filled_for_the_previous_person_writes_nothing_of_them(): void
+    {
+        $booking = $this->writtenBooking();
+        $other = UserModel::factory()->create();
+        $stale = $this->editing($booking);
+        $this->anonymize($booking);
+        // Another page hands it over, and then, with the fields open again, writes for the new person
+        $this->editing($booking)
+            ->set('data.user_id', $other->id)
+            ->call('save')
+            ->set('data.field_values.activity_name', 'Partida de rol')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        // Choosing the new person empties the fields; whatever a forged request sends is dropped too
+        $stale->set('data.user_id', $other->id)
+            ->set('data.admin_notes', 'Llamar a Ana')
+            ->set('data.field_values.activity_name', 'Cumpleaños de Ana')
+            ->set('data.status', 'cancelled')
+            ->set('data.cancellation_reason', 'Ana está enferma')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $row = $booking->refresh();
+        $this->assertSame($other->id, $row->user_id);
+        $this->assertSame('cancelled', $row->status->value);
+        $this->assertNull($row->admin_notes);
+        $this->assertNull($row->cancellation_reason);
+        $this->assertSame(['Partida de rol'], array_values(array_filter(array_column($row->field_values ?? [], 'value'))));
+    }
+
+    public function test_a_page_left_open_does_not_take_the_booking_back_to_the_previous_person(): void
+    {
+        $booking = $this->writtenBooking();
+        $other = UserModel::factory()->create();
+        $open = BookingModel::query()->findOrFail($booking->id);
+        $previous = $booking->user_id;
+        $booking->update(['user_id' => $other->id, 'admin_notes' => 'Nota de la nueva', 'field_values' => null]);
+
+        // The page sends the person it was filled for: nobody chose them now
+        $this->app->make(BookingEditor::class)->save($open, ['user_id' => $previous, 'admin_notes' => 'Llamar a Ana'], $previous);
+
+        $row = $booking->refresh();
+        $this->assertSame($other->id, $row->user_id);
+        $this->assertSame('Nota de la nueva', $row->admin_notes);
+    }
+
     public function test_the_edit_page_of_an_erased_booking_takes_no_new_texts(): void
     {
         $booking = $this->writtenBooking();

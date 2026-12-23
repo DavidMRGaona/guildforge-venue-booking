@@ -20,6 +20,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
@@ -40,6 +41,7 @@ use Modules\VenueBookings\Filament\Resources\BookingResource\Pages\EditBooking;
 use Modules\VenueBookings\Filament\Resources\BookingResource\Pages\ListBookings;
 use Modules\VenueBookings\Infrastructure\Persistence\Eloquent\Models\BookableResourceModel;
 use Modules\VenueBookings\Infrastructure\Persistence\Eloquent\Models\BookingModel;
+use Modules\VenueBookings\Infrastructure\Services\BookingTexts;
 
 final class BookingResource extends BaseResource
 {
@@ -137,6 +139,30 @@ final class BookingResource extends BaseResource
     }
 
     /**
+     * What is written in a booking is about whoever has it. Choosing somebody else empties it in
+     * sight, so the staff write again what holds for the new person; going back brings it back.
+     * BookingEditor decides it again when saving.
+     */
+    private static function textsFollowThePerson(mixed $livewire, ?BookingModel $record, ?string $state, Get $get, Set $set): void
+    {
+        if (! $livewire instanceof EditBooking || ! $record instanceof BookingModel) {
+            return;
+        }
+
+        $isTheirs = strtolower((string) $state) === strtolower($livewire->filledFor)
+            && strtolower($record->user_id) === strtolower($livewire->filledFor);
+        $texts = $isTheirs ? $record->only(BookingTexts::COLUMNS) : BookingTexts::emptied($record->getAttribute('field_values'));
+        $stored = BookingTexts::formValues($texts['field_values']);
+
+        foreach (array_keys((array) $get('field_values')) as $key) {
+            $set("field_values.{$key}", $stored[$key] ?? null);
+        }
+
+        $set('cancellation_reason', $texts['cancellation_reason']);
+        $set('admin_notes', $texts['admin_notes']);
+    }
+
+    /**
      * Texts about an anonymized account would name it again. BookingEditor and BookingService
      * decide it again when saving.
      */
@@ -160,6 +186,8 @@ final class BookingResource extends BaseResource
                 Select::make('user_id')
                     ->label(__('venue-bookings::messages.fields.user'))
                     ->options(self::people(...))
+                    ->live()
+                    ->afterStateUpdated(self::textsFollowThePerson(...))
                     ->helperText(static fn (?BookingModel $record): ?string => self::takesNoTexts($record)
                         ? null
                         : (string) __('venue-bookings::messages.fields.user_help'))

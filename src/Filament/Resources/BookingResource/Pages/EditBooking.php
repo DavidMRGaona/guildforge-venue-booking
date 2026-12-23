@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
+use Livewire\Attributes\Locked;
 use Modules\VenueBookings\Application\DTOs\CancelBookingDTO;
 use Modules\VenueBookings\Application\DTOs\MoveBookingDTO;
 use Modules\VenueBookings\Application\Services\BookingFieldConfigServiceInterface;
@@ -26,6 +27,7 @@ use Modules\VenueBookings\Filament\Resources\BookingResource;
 use Modules\VenueBookings\Filament\Resources\BookingResource\Pages\Concerns\ShowsBookingRefusals;
 use Modules\VenueBookings\Infrastructure\Persistence\Eloquent\Models\BookingModel;
 use Modules\VenueBookings\Infrastructure\Services\BookingEditor;
+use Modules\VenueBookings\Infrastructure\Services\BookingTexts;
 
 final class EditBooking extends EditRecord
 {
@@ -37,6 +39,13 @@ final class EditBooking extends EditRecord
     // BookingService saves a move under its lock; a transaction around it would commit after
     // the lock is released, and another request could miss the move in its overlap check
     protected ?bool $hasDatabaseTransactions = false;
+
+    /**
+     * Whoever had the booking when the form was filled: the texts on it are theirs, whoever has it
+     * by the time it is saved.
+     */
+    #[Locked]
+    public string $filledFor = '';
 
     public function getTitle(): string
     {
@@ -59,18 +68,8 @@ final class EditBooking extends EditRecord
      */
     protected function mutateFormDataBeforeFill(array $data): array
     {
-        $storedValues = $data['field_values'] ?? [];
-        $flat = [];
-
-        if (is_array($storedValues)) {
-            foreach ($storedValues as $entry) {
-                if (is_array($entry) && isset($entry['field_key'])) {
-                    $flat[$entry['field_key']] = $entry['value'] ?? null;
-                }
-            }
-        }
-
-        $data['field_values'] = $flat;
+        $data['field_values'] = BookingTexts::formValues($data['field_values'] ?? null);
+        $this->filledFor = (string) ($data['user_id'] ?? '');
         $data['notify_owner'] = true;
 
         return $data;
@@ -123,6 +122,13 @@ final class EditBooking extends EditRecord
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
         /** @var BookingModel $record */
+        // Before anything is saved or told: a booking refused to an account that is gone stays as it was
+        try {
+            app(BookingEditor::class)->assertCanBeHandedOver($data, $this->filledFor);
+        } catch (AccountUnavailableException $exception) {
+            $this->refuse($exception);
+        }
+
         // Moved first, so a refused move leaves the booking as it was
         if ($this->movesBooking($record, $data)) {
             try {
@@ -158,6 +164,20 @@ final class EditBooking extends EditRecord
             };
             Gate::authorize($ability, $record);
 
+            // Only a cancellation or a rejection takes the reason
+            if (! in_array($newStatus, [BookingStatus::Cancelled, BookingStatus::Rejected], true)) {
+                unset($data['cancellation_reason']);
+            }
+        }
+
+        // Before the status, so the reason that goes with it is the one that may be kept
+        try {
+            app(BookingEditor::class)->save($record, $data, $this->filledFor);
+        } catch (AccountUnavailableException $exception) {
+            $this->refuse($exception);
+        }
+
+        if ($oldStatus !== $newStatus) {
             try {
                 $service = app(BookingServiceInterface::class);
 
@@ -166,18 +186,17 @@ final class EditBooking extends EditRecord
                     BookingStatus::Cancelled => $service->cancelBookingAsStaff(new CancelBookingDTO(
                         bookingId: $record->id,
                         userId: (string) Auth::id(),
-                        reason: $data['cancellation_reason'] ?? null,
+                        reason: $record->cancellation_reason,
                     )),
                     BookingStatus::Rejected => $service->rejectBooking(
                         $record->id,
-                        $data['cancellation_reason'] ?? null,
+                        $record->cancellation_reason,
                     ),
                     BookingStatus::Completed => $service->markCompleted($record->id),
                     BookingStatus::NoShow => $service->markNoShow($record->id),
                     default => null,
                 };
 
-                unset($data['status'], $data['cancellation_reason']);
                 $record->refresh();
             } catch (BookingNotEndedException) {
                 Notification::make()
@@ -201,12 +220,6 @@ final class EditBooking extends EditRecord
 
                 $this->halt();
             }
-        }
-
-        try {
-            app(BookingEditor::class)->save($record, $data);
-        } catch (AccountUnavailableException $exception) {
-            $this->refuse($exception);
         }
 
         return $record;
