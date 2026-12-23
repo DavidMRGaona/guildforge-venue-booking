@@ -16,6 +16,7 @@ Sistema de reservas del local para gestionar espacios y horarios, con calendario
 - **Peticiones en las propuestas de evento**: quien propone un evento desde la web puede pedir un espacio («¿Necesitas reservar un espacio?», con el espacio y una nota opcional). Al aprobar la propuesta se reserva a nombre de quien la propuso, enlazada al evento y **Confirmada** aunque el modo de aprobación pida aprobar las reservas, con el día y las horas del evento en la zona del local. Valen el horario del espacio, los solapes y su estado, no las reglas de la configuración. Solo para eventos de un día; si el espacio está ocupado, la franja no encaja o el evento dura más, la aprobación no sigue y el panel dice por qué
 - **Integración con módulos**: asociación de la reserva con una mesa de rol, una campaña o un torneo (configurable en el panel), siempre por los contratos del core y sin depender de ningún otro módulo. En la web, quien reserva solo puede elegir las mesas y campañas que organiza (las que creó o dirige, según el contrato de registros enlazables, `organizedBy()`), y se vuelve a comprobar en el servidor al guardar; se guarda su id. En el panel cada una tiene su propio selector, con las que el equipo puede ver (`search()` / `find()`), también comprobado al guardar: una ya guardada que el equipo deja de ver se conserva, pero no se puede volver a elegir. Necesita GuildForge core `^3.92.0` y la versión de game-tables que registra sus registros enlazables (game-tables#333): se decide por el tipo de registro, así que con una anterior el campo no sale y una asociación obligatoria no bloquea las reservas
 - **Notificaciones por email**: creación, confirmación, cancelación, rechazo, cambio de espacio, fecha u horario desde el panel y recordatorio antes del inicio. Los mismos avisos salen en la campana de la web (centro de avisos del core): a quien reservó, con enlace a «Mis reservas», y a quien gestiona, un solo aviso agrupado de reservas nuevas mientras no se lea, con enlace a la reserva en el panel; se comprueba al entregarlos, y desaparecen si se borra la reserva. Los correos a quien reservó se pueden adaptar desde **Contenido de los correos** del core (claves `venue-bookings.booking_received`, `booking_confirmed`, `booking_moved` y `booking_reminder`, con botón principal y botones extra; `booking_rejected` y `booking_cancelled`, solo texto): asunto, texto general y despedida; el saludo y las líneas con datos no cambian
+- **Datos personales**: las reservas de una persona se exportan y se borran con el contrato del core (ver [Datos personales](#datos-personales))
 - **Fuente de actividad**: cada reserva completada se ofrece, con quien reservó, al contrato de actividad del core (lo lee el módulo de logros), solo para contar (ver [Actividad para los logros](#actividad-para-los-logros))
 - **Panel de administración**: espacios, reservas, configuración y dos widgets para el escritorio
 - **Ayuda**: guías del sitio y del panel en la base de conocimiento, con el botón «?» en sus páginas
@@ -23,7 +24,7 @@ Sistema de reservas del local para gestionar espacios y horarios, con calendario
 
 ## Requisitos
 
-- GuildForge core `^3.112.0` (líneas de los correos con nombres, espacios y motivos como texto, `LiteralMailLine`; antes, correos editables desde el panel; antes, eventos y filtros de uso para la analítica del sitio; antes, registros enlazables con lo que organiza cada persona, para las mesas y campañas de una reserva; antes, contrato de actividad para los logros; ajustes del módulo solo en su página del clúster «Configuración»; peticiones de módulos en las propuestas de evento; centro de avisos con `forgetActor()` al anonimizar; base de conocimiento con guías y botones con parámetros; almacenamiento de fechas en UTC y zona horaria de visualización; avisos solo a cargos activos)
+- GuildForge core `^3.117.0` (contrato de datos personales; antes, líneas de los correos con nombres, espacios y motivos como texto, `LiteralMailLine`; antes, correos editables desde el panel; antes, eventos y filtros de uso para la analítica del sitio; antes, registros enlazables con lo que organiza cada persona, para las mesas y campañas de una reserva; antes, contrato de actividad para los logros; ajustes del módulo solo en su página del clúster «Configuración»; peticiones de módulos en las propuestas de evento; centro de avisos con `forgetActor()` al anonimizar; base de conocimiento con guías y botones con parámetros; almacenamiento de fechas en UTC y zona horaria de visualización; avisos solo a cargos activos)
 - PHP >= 8.5, Laravel >= 13, Filament 5
 
 El core rechaza el módulo si no se cumplen (`module.json` → `requires`).
@@ -233,6 +234,24 @@ La respuesta nunca lleva `user_id`. `BookingResponseDTO::toArray()` tampoco llev
 | `BookingExpired` | Una reserva pendiente terminó sin aprobarse y caducó (no se envía correo) |
 
 `BookingReminder` está definido pero no se emite: el recordatorio se envía directamente como notificación.
+
+## Datos personales
+
+La fuente `venue-bookings.bookings` (core#1055, `registerPersonalDataSources()`) entrega y borra las reservas de una cuenta. Siempre hay cuenta, así que no hay invitados ni plazo que aplicar.
+
+| Qué | En la copia | Al borrar |
+|-----|-------------|-----------|
+| Espacio, día, horario, estado, evento, mesa, campaña o torneo, y fechas de alta, confirmación, cancelación y recordatorio | Sí | Se conservan, con el id de la cuenta ya anonimizada |
+| Número de participantes | Sí | Se conserva, si es un número de personas (hasta cinco cifras) |
+| El resto de los campos del formulario, predefinidos o propios | Sí, con la etiqueta que tenían al reservar | Se vacían |
+| Motivo de la cancelación o del rechazo y notas del administrador | Sí | Se vacían |
+
+- **Reservas futuras.** Al borrar la cuenta se cancelan las pendientes o confirmadas que no han empezado, sin correo ni `BookingCancelled`, y el espacio queda libre. Las enlazadas a un evento, una mesa, una campaña o un torneo se quedan, porque la actividad puede seguir. Mientras la cuenta solo está desactivada (el plazo de gracia de una baja) no cambia nada.
+- **Lo borrado no vuelve.** `BookingService` lee cada reserva bloqueada, la cambia y la guarda en la misma transacción. `BookingEditor` hace lo mismo con la página de edición. Una reserva de una cuenta anonimizada ya no admite textos. `BookingRepositoryInterface::save()` escribe la fila entera: solo con una reserva nueva o leída con `findForUpdateOrFail()`.
+- **Cuentas que se van.** Reservar o pasar una reserva a otra persona toma antes la fila de la cuenta (`BookingAccountInterface::hold()`) y se rechaza si está desactivada o anonimizada. Aprobar una propuesta de evento solo se rechaza si la cuenta está anonimizada.
+- **Avisos y cola.** El aviso de reserva nueva a quien gestiona nombra a quien reserva y lo declara (`actorId`), así que el core lo olvida con la cuenta. Las notificaciones van cifradas en la cola.
+
+Al cambiar la persona de una reserva, sus textos se quedan en ella: el panel avisa de que hay que revisarlos.
 
 ## Actividad para los logros
 

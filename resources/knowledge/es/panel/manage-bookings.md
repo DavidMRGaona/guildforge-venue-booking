@@ -5,7 +5,7 @@ summary: Aprueba o rechaza las reservas pendientes, cancela, marca a quien no vi
 category: activities
 audience: panel
 order: 50
-keywords: [reservas, gestionar reservas, aprobar reserva, confirmar reserva, rechazar reserva, pendientes, pendientes de aprobación, cancelar reserva, no presentado, no vino, mover reserva, cambiar hora, cambiar espacio, reserva modificada, avisar del cambio, completar reserva, borrar reserva, notas del administrador, motivo de rechazo, motivo de cancelación, filtrar reservas]
+keywords: [reservas, gestionar reservas, aprobar reserva, confirmar reserva, rechazar reserva, pendientes, pendientes de aprobación, cancelar reserva, no presentado, no vino, mover reserva, cambiar hora, cambiar espacio, reserva modificada, avisar del cambio, completar reserva, borrar reserva, notas del administrador, motivo de rechazo, motivo de cancelación, filtrar reservas, cuenta dada de baja, datos personales]
 related: [venue-bookings.panel.create-booking, venue-bookings.panel.overview, venue-bookings.panel.settings]
 conditions:
   permissions:
@@ -44,10 +44,21 @@ Puedes cambiar:
 
 - El **Espacio**, la **Fecha**, la **Hora de inicio** y la **Hora de fin**, para moverla. La nueva franja debe coincidir con los turnos del espacio y no solaparse con otra reserva. No puedes poner un inicio que ya haya pasado. Si mantienes el inicio, una reserva en curso sí puede alargarse o cambiar de espacio. Las reservas ya terminadas (completadas, canceladas, rechazadas, no presentadas o caducadas) se mueven sin comprobaciones, para corregir el registro.
 - El **Estado**, solo a los que permite el estado actual. **Caducada** no se elige a mano: la pone la web sola. Es la única forma de marcar a mano una reserva confirmada como **Completada**. El **Motivo de cancelación** se usa como motivo si la cancelas o la rechazas desde aquí.
-- Las **Notas del administrador**: solo las ve quien tiene **Gestionar reservas**, también en el calendario de la web.
+- Las **Notas del administrador**: solo las ve quien tiene **Gestionar reservas**, también en el calendario de la web. La persona que reserva puede leerlas si pide una copia de sus datos, así que no escribas en ellas datos de otras personas.
+- El **Usuario**, para pasar la reserva a otra persona. Revisa antes lo escrito en ella: se queda en la reserva y lo podrá leer la persona nueva.
 - El evento, los datos del formulario y, si tu web tiene mesas de rol, la mesa o campaña asociada.
 
 Si mueves una reserva pendiente o confirmada, a la persona le llega el correo "Reserva modificada" con el espacio, la fecha y el horario nuevos y los de antes, si **Notificar al cambiar el espacio, la fecha o el horario de una reserva** está activado en la configuración. Para no enviarlo en un guardado concreto (por ejemplo, al corregir un error al teclear), apaga **Avisar del cambio por correo** antes de pulsar **Guardar cambios**. Mover una reserva ya terminada no envía nada.
+
+## Reservas de una cuenta dada de baja
+
+En **Usuario** pone **Cuenta dada de baja**. Mientras dura el plazo de gracia de la baja, sus reservas siguen igual: si sabes que no va a venir, cancélalas para liberar el espacio.
+
+Cuando la cuenta se borra del todo:
+
+- Sus reservas futuras se cancelan solas y el espacio queda libre. Las que están enlazadas a un evento, una mesa, una campaña o un torneo se quedan, porque la actividad puede seguir. Cancélalas a mano si ya no hacen falta.
+- Las reservas pasadas se conservan con el espacio, la fecha, el horario, el estado y el número de participantes.
+- Lo que se escribió en ellas se borra: los demás datos del formulario, el motivo y las **Notas del administrador**. Esas reservas ya no admiten textos nuevos.
 
 ## Borrar una reserva
 
@@ -59,6 +70,7 @@ Dentro de la reserva, pulsa **Borrar** y confirma. Desaparece del todo, sin corr
 - **"La franja no coincide con los turnos del espacio."**: las horas deben empezar y acabar en los turnos del horario (un bloque entero, en un espacio por bloques).
 - **"La franja tiene menos turnos consecutivos de los que exige el espacio."** o **"… más turnos consecutivos de los que permite el espacio."**: ajusta las horas al mínimo y al máximo del espacio.
 - **"Esa franja ya ha empezado."**: el nuevo inicio ya ha pasado. Elige uno posterior o deja el que tenía.
+- **"Esta cuenta está dada de baja. Elige a otra persona."**: la cuenta se ha dado de baja mientras tenías la página abierta.
 - **"Este espacio no admite reservas en este momento."**: el espacio de destino no está **Activo**.
 - **"Transición de estado no permitida"**: ese cambio de estado no es posible desde el estado actual.
 - **"Ahora mismo se está procesando otra reserva. Inténtalo de nuevo en unos segundos."**: repite en un momento.
