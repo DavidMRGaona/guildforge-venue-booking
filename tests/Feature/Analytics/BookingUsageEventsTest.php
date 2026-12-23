@@ -16,6 +16,8 @@ use Modules\VenueBookings\Application\DTOs\CancelBookingDTO;
 use Modules\VenueBookings\Application\DTOs\CreateBookingDTO;
 use Modules\VenueBookings\Application\Services\BookingServiceInterface;
 use Modules\VenueBookings\Console\Commands\ExpirePastPendingBookingsCommand;
+use Modules\VenueBookings\Domain\Exceptions\BookingAlreadyStartedException;
+use Modules\VenueBookings\Domain\Exceptions\BookingCancellationNotAllowedException;
 use Modules\VenueBookings\Infrastructure\Persistence\Eloquent\Models\BookableResourceModel;
 use Modules\VenueBookings\Infrastructure\Persistence\Eloquent\Models\BookingModel;
 use Modules\VenueBookings\Infrastructure\Persistence\Eloquent\Models\OperatingScheduleModel;
@@ -128,9 +130,11 @@ final class BookingUsageEventsTest extends ModuleTestCase
             // Past: it has already started
             $this->service()->createBooking($this->dto('2026-11-12', '08:00', '09:00'));
             $this->fail('The booking was not refused.');
-        } catch (\Throwable) {
-            $usage->assertNothingRecorded();
+        } catch (BookingAlreadyStartedException) {
+            // Refused
         }
+
+        $usage->assertNothingRecorded();
     }
 
     public function test_the_staff_paths_count_nothing(): void
@@ -198,9 +202,11 @@ final class BookingUsageEventsTest extends ModuleTestCase
         try {
             $this->service()->cancelBooking(new CancelBookingDTO(bookingId: $id, userId: $stranger->id));
             $this->fail('The cancellation was not refused.');
-        } catch (\Throwable) {
-            $usage->assertNothingRecorded();
+        } catch (BookingCancellationNotAllowedException) {
+            // Refused
         }
+
+        $usage->assertNothingRecorded();
     }
 
     public function test_the_panel_cancellation_counts_nothing(): void
