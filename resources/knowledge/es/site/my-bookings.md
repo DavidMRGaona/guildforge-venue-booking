@@ -49,4 +49,10 @@ Cada correo trae el botón **Ver mis reservas**.
 
 Los correos y avisos sobre tu reserva (recibida, confirmada, rechazada, cancelada o modificada) siempre se envían. El recordatorio es optativo: puedes dejar de recibirlo, por correo o en la campana, en la pestaña **Avisos** de Ajustes de la cuenta, en "Recordatorios de reservas", o con el enlace de baja del propio correo. Si el personal borra una reserva, sus avisos desaparecen de la campana.
 
+## Tus datos
+
+La copia de tus datos que pides en Ajustes de la cuenta incluye tus reservas, lo que escribiste en ellas y las notas de la organización.
+
+Si te das de baja y tu cuenta se borra, tus reservas futuras se cancelan y lo escrito en todas ellas desaparece. Se conservan el espacio, la fecha, el horario, el estado y el número de participantes, sin nada que diga que eran tuyas. Las reservas de un evento, una mesa o una campaña siguen en pie, porque la actividad puede continuar.
+
 [[action:bookings.my-bookings|Ver mis reservas]]

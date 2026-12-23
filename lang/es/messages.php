@@ -70,6 +70,8 @@ return [
         'association_unavailable' => 'Ya no disponible',
         'resource' => 'Espacio',
         'user' => 'Usuario',
+        'user_help' => 'La persona a cuyo nombre está la reserva puede leer todo lo escrito en ella si pide una copia de sus datos. Si eliges a otra persona, se vacía lo escrito para la anterior. Escribe solo lo que valga para la nueva.',
+        'account_gone' => 'Cuenta dada de baja',
         'name' => 'Nombre',
         'slug' => 'Slug',
         'description' => 'Descripción',
@@ -82,6 +84,8 @@ return [
         'end_time' => 'Hora de fin',
         'event' => 'Evento',
         'admin_notes' => 'Notas del administrador',
+        'admin_notes_help' => 'La persona que reserva puede leer estas notas si pide una copia de sus datos. No escribas aquí datos de otras personas.',
+        'texts_erased' => 'La cuenta se ha borrado y con ella lo escrito en la reserva. No se admiten textos nuevos.',
         'notify_owner' => 'Avisar del cambio por correo',
         'notify_owner_help' => 'Solo se envía si cambias el espacio, la fecha o el horario de una reserva pendiente o confirmada.',
         'cancellation_reason' => 'Motivo de cancelación',
@@ -159,6 +163,7 @@ return [
 
     // Why the panel refused to create or move a booking
     'panel_refusals' => [
+        'account_unavailable' => 'Esta cuenta está dada de baja. Elige a otra persona.',
         'resource_unavailable' => 'Este espacio no admite reservas en este momento.',
         'already_started' => 'Esa franja ya ha empezado.',
         'slot_unavailable' => 'La franja se solapa con otra reserva del espacio.',
@@ -411,6 +416,7 @@ return [
     ],
 
     'frontend' => [
+        'account_unavailable' => 'Tu cuenta está dada de baja y no puede hacer reservas.',
         'booking_created' => 'Tu reserva se ha creado correctamente.',
         'booking_cancelled' => 'Tu reserva ha sido cancelada.',
         'slot_unavailable' => 'El horario seleccionado ya no está disponible.',

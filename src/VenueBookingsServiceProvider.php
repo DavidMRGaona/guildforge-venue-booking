@@ -16,6 +16,7 @@ use App\Application\Modules\DTOs\NavigationItemDTO;
 use App\Application\Modules\DTOs\PagePrefixDTO;
 use App\Application\Modules\DTOs\PermissionDTO;
 use App\Application\Modules\DTOs\SlotRegistrationDTO;
+use App\Application\PersonalData\Contracts\PersonalDataSourceInterface;
 use App\Application\Proposals\Contracts\EventProposalRequestInterface;
 use App\Filament\Support\PanelNavigationGroup;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
@@ -26,6 +27,7 @@ use Filament\Widgets\Widget;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 use Inertia\Inertia;
+use Modules\VenueBookings\Application\Services\BookingAccountInterface;
 use Modules\VenueBookings\Application\Services\BookingEligibilityServiceInterface;
 use Modules\VenueBookings\Application\Services\BookingFieldConfigServiceInterface;
 use Modules\VenueBookings\Application\Services\BookingLockInterface;
@@ -65,6 +67,7 @@ use Modules\VenueBookings\Infrastructure\Persistence\Eloquent\Models\BookingMode
 use Modules\VenueBookings\Infrastructure\Persistence\Eloquent\Repositories\EloquentBookableResourceRepository;
 use Modules\VenueBookings\Infrastructure\Persistence\Eloquent\Repositories\EloquentBookingRepository;
 use Modules\VenueBookings\Infrastructure\Persistence\Eloquent\Repositories\EloquentOperatingScheduleRepository;
+use Modules\VenueBookings\Infrastructure\PersonalData\BookingsPersonalDataSource;
 use Modules\VenueBookings\Infrastructure\Proposals\BookingProposalRequest;
 use Modules\VenueBookings\Infrastructure\Services\BookingEligibilityService;
 use Modules\VenueBookings\Infrastructure\Services\BookingFieldConfigService;
@@ -72,6 +75,7 @@ use Modules\VenueBookings\Infrastructure\Services\BookingQueryService;
 use Modules\VenueBookings\Infrastructure\Services\BookingRules;
 use Modules\VenueBookings\Infrastructure\Services\BookingService;
 use Modules\VenueBookings\Infrastructure\Services\CacheBookingLock;
+use Modules\VenueBookings\Infrastructure\Services\LockedBookingAccount;
 use Modules\VenueBookings\Infrastructure\Services\ModuleIntegrationService;
 use Modules\VenueBookings\Infrastructure\Services\ProfileBookingsDataProvider;
 use Modules\VenueBookings\Infrastructure\Services\SlotAvailabilityService;
@@ -112,6 +116,7 @@ final class VenueBookingsServiceProvider extends ModuleServiceProvider
         // Service bindings
         $this->app->bind(BookingServiceInterface::class, BookingService::class);
         $this->app->bind(BookingLockInterface::class, CacheBookingLock::class);
+        $this->app->bind(BookingAccountInterface::class, LockedBookingAccount::class);
         $this->app->bind(BookingQueryServiceInterface::class, BookingQueryService::class);
         $this->app->bind(BookingEligibilityServiceInterface::class, BookingEligibilityService::class);
         $this->app->bind(SlotAvailabilityServiceInterface::class, fn ($app) => new SlotAvailabilityService(
@@ -210,6 +215,16 @@ final class VenueBookingsServiceProvider extends ModuleServiceProvider
     public function registerActivitySources(): array
     {
         return [BookingActivitySource::class];
+    }
+
+    /**
+     * The bookings of a person, to hand them over or erase them (core >= 3.117, core#1055).
+     *
+     * @return array<class-string<PersonalDataSourceInterface>>
+     */
+    public function registerPersonalDataSources(): array
+    {
+        return [BookingsPersonalDataSource::class];
     }
 
     /**

@@ -8,6 +8,7 @@ use Modules\VenueBookings\Application\DTOs\CancelBookingDTO;
 use Modules\VenueBookings\Application\DTOs\CreateBookingDTO;
 use Modules\VenueBookings\Application\DTOs\MoveBookingDTO;
 use Modules\VenueBookings\Application\DTOs\Response\BookingResponseDTO;
+use Modules\VenueBookings\Domain\Exceptions\AccountUnavailableException;
 use Modules\VenueBookings\Domain\Exceptions\BookableResourceUnavailableException;
 use Modules\VenueBookings\Domain\Exceptions\BookingAlreadyStartedException;
 use Modules\VenueBookings\Domain\Exceptions\BookingCancellationNotAllowedException;
@@ -29,8 +30,9 @@ interface BookingServiceInterface
      * started (venue timezone), when a settings rule forbids it (active bookings per user,
      * minimum advance, days ahead), when the range is not made of the resource's slots for
      * that day or spans fewer or more consecutive slots than allowed, or when it overlaps
-     * an active booking.
+     * an active booking. Nobody books for an account that was deactivated or anonymized.
      *
+     * @throws AccountUnavailableException
      * @throws BookingAlreadyStartedException
      * @throws BookingLimitExceededException
      * @throws TooSoonToBookException
@@ -46,8 +48,9 @@ interface BookingServiceInterface
      * Create a booking from the admin panel, which authorizes the caller. The DTO's date is the
      * day the booking starts on. The same checks as
      * createBooking() except the settings rules (active bookings per user, minimum advance,
-     * days ahead): the staff make the exception on purpose.
+     * days ahead): the staff make the exception on purpose. $adminNotes are their notes.
      *
+     * @throws AccountUnavailableException
      * @throws BookableResourceUnavailableException
      * @throws BookingAlreadyStartedException
      * @throws SlotOutsideScheduleException
@@ -55,14 +58,16 @@ interface BookingServiceInterface
      * @throws MaximumSlotsExceededException
      * @throws SlotUnavailableException
      */
-    public function createBookingAsStaff(CreateBookingDTO $dto): BookingResponseDTO;
+    public function createBookingAsStaff(CreateBookingDTO $dto, ?string $adminNotes = null): BookingResponseDTO;
 
     /**
      * Create the booking an approved event proposal asked for, while the approval runs (its
      * transaction is still open). The same checks as createBookingAsStaff(); the booking is
      * confirmed even when the settings ask to approve bookings, and keeps $adminNotes. Its
-     * notices go out once the approval commits, and never when it rolls back.
+     * notices go out once the approval commits, and never when it rolls back. Refused only when
+     * the author's account is anonymized: a deactivated one still has its event approved.
      *
+     * @throws AccountUnavailableException
      * @throws BookableResourceUnavailableException
      * @throws BookingAlreadyStartedException
      * @throws SlotOutsideScheduleException
@@ -106,7 +111,8 @@ interface BookingServiceInterface
     public function canCancel(string $userId, string $bookingOwnerId): bool;
 
     /**
-     * Cancel any booking from the admin panel. The panel authorizes the caller.
+     * Cancel any booking from the admin panel. The panel authorizes the caller. As when rejecting
+     * one, no reason is kept about an anonymized account.
      */
     public function cancelBookingAsStaff(CancelBookingDTO $dto): BookingResponseDTO;
 

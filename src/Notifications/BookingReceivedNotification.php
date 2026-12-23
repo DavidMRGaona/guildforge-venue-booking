@@ -9,6 +9,7 @@ use App\Application\Mail\Contracts\HasMailSubject;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Domain\Mail\Content\MailContentDocument;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -22,7 +23,7 @@ use Modules\VenueBookings\VenueBookingsServiceProvider;
 /**
  * Tells the member their booking arrived and waits for approval.
  */
-final class BookingReceivedNotification extends Notification implements HasMailCategory, HasMailSubject, HasSiteNotification, ShouldQueue
+final class BookingReceivedNotification extends Notification implements HasMailCategory, HasMailSubject, HasSiteNotification, ShouldBeEncrypted, ShouldQueue
 {
     use AnnouncesOnSite;
     use BuildsEditableBookingMail;

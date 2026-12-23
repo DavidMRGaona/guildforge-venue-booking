@@ -161,7 +161,7 @@ final class BookingApiController extends Controller
 
         if ($canManage) {
             $bookingUser = UserModel::find($dto->userId);
-            $data['user_name'] = $bookingUser->name ?? '';
+            $data['user_name'] = $bookingUser->name ?? __('venue-bookings::messages.fields.account_gone');
             $data['admin_notes'] = $dto->adminNotes;
         }
 

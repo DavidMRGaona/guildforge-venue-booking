@@ -153,7 +153,7 @@ final class ExpirePastPendingBookingsCommandTest extends ModuleTestCase
         $this->mock(BookingRepositoryInterface::class, function (MockInterface $mock) use ($real, $broken): void {
             $mock->shouldReceive('getPendingEndedBy')->andReturnUsing(fn (\DateTimeInterface $endedBy): array => $real->getPendingEndedBy($endedBy));
             $mock->shouldReceive('find')->andReturnUsing(fn (BookingId $id) => $real->find($id));
-            $mock->shouldReceive('findOrFail')->andReturnUsing(fn (BookingId $id) => $real->findOrFail($id));
+            $mock->shouldReceive('findForUpdateOrFail')->andReturnUsing(fn (BookingId $id) => $real->findForUpdateOrFail($id));
             $mock->shouldReceive('save')->andReturnUsing(function ($booking) use ($real, $broken): void {
                 if ($booking->id->value === $broken->id) {
                     throw new RuntimeException('Simulated failure');
@@ -169,7 +169,7 @@ final class ExpirePastPendingBookingsCommandTest extends ModuleTestCase
         $this->assertSame('expired', $fine->fresh()?->status->value);
         $log->shouldHaveReceived('error')
             ->withArgs(fn (string $message, array $context = []): bool => ($context['booking_id'] ?? null) === $broken->id
-                && ($context['exception'] ?? null) instanceof RuntimeException)
+                && ($context['exception'] ?? null) === RuntimeException::class)
             ->once();
     }
 

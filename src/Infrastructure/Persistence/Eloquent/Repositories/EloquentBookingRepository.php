@@ -47,6 +47,13 @@ final readonly class EloquentBookingRepository implements BookingRepositoryInter
         return $entity;
     }
 
+    public function findForUpdateOrFail(BookingId $id): Booking
+    {
+        $model = BookingModel::query()->whereKey($id->value)->lockForUpdate()->first();
+
+        return $model !== null ? $this->toEntity($model) : throw BookingNotFoundException::withId($id->value);
+    }
+
     public function delete(BookingId $id): void
     {
         // Through the model, so its `deleted` event runs (a query delete fires none): it forgets the

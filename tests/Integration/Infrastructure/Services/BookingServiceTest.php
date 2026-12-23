@@ -49,6 +49,7 @@ use Modules\VenueBookings\Infrastructure\Services\BookingRules;
 use Modules\VenueBookings\Infrastructure\Services\BookingService;
 use Modules\VenueBookings\Infrastructure\Services\BookingSettingsReader;
 use Modules\VenueBookings\Infrastructure\Services\CacheBookingLock;
+use Modules\VenueBookings\Infrastructure\Services\LockedBookingAccount;
 use Modules\VenueBookings\Infrastructure\Services\SlotAvailabilityService;
 use Modules\VenueBookings\Tests\Support\OpensResourceEveryDay;
 use Tests\Support\Authorization\CreatesUsersWithPermissions;
@@ -1268,6 +1269,7 @@ final class BookingServiceTest extends TestCase
             new EloquentBookableResourceRepository,
             $lock,
             app(UsagePublisherInterface::class),
+            new LockedBookingAccount,
         );
     }
 

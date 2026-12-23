@@ -20,6 +20,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
@@ -40,6 +41,7 @@ use Modules\VenueBookings\Filament\Resources\BookingResource\Pages\EditBooking;
 use Modules\VenueBookings\Filament\Resources\BookingResource\Pages\ListBookings;
 use Modules\VenueBookings\Infrastructure\Persistence\Eloquent\Models\BookableResourceModel;
 use Modules\VenueBookings\Infrastructure\Persistence\Eloquent\Models\BookingModel;
+use Modules\VenueBookings\Infrastructure\Services\BookingTexts;
 
 final class BookingResource extends BaseResource
 {
@@ -119,6 +121,58 @@ final class BookingResource extends BaseResource
             ->visible(static fn (): bool => $campaign ? $integration()->offersCampaigns() : $integration()->offersGameTables());
     }
 
+    /**
+     * Whoever may have a booking, and whoever has this one even if their account is gone: without
+     * them the booking could not be saved.
+     *
+     * @return array<array-key, string>
+     */
+    private static function people(?BookingModel $record): array
+    {
+        $people = UserModel::query()->whereNull('anonymized_at')->pluck('name', 'id')->all();
+
+        if ($record instanceof BookingModel) {
+            $people[$record->user_id] ??= __('venue-bookings::messages.fields.account_gone');
+        }
+
+        return $people;
+    }
+
+    /**
+     * What is written in a booking is about whoever has it. Choosing somebody else empties it in
+     * sight, so the staff write again what holds for the new person; going back brings it back.
+     * The page remembers whom it was emptied for, so BookingEditor knows when saving that what comes
+     * was written for them.
+     */
+    private static function textsFollowThePerson(mixed $livewire, ?BookingModel $record, ?string $state, Get $get, Set $set): void
+    {
+        if (! $livewire instanceof EditBooking || ! $record instanceof BookingModel) {
+            return;
+        }
+
+        $isTheirs = strtolower((string) $state) === strtolower($livewire->filledFor)
+            && strtolower($record->user_id) === strtolower($livewire->filledFor);
+        $texts = $isTheirs ? $record->only(BookingTexts::COLUMNS) : BookingTexts::emptied($record->getAttribute('field_values'));
+        $stored = BookingTexts::formValues($texts['field_values']);
+
+        foreach (array_keys((array) $get('field_values')) as $key) {
+            $set("field_values.{$key}", $stored[$key] ?? null);
+        }
+
+        $set('cancellation_reason', $texts['cancellation_reason']);
+        $set('admin_notes', $texts['admin_notes']);
+        $livewire->emptiedFor = $isTheirs ? '' : (string) $state;
+    }
+
+    /**
+     * Texts about an anonymized account would name it again. BookingEditor and BookingService
+     * decide it again when saving.
+     */
+    private static function takesNoTexts(?BookingModel $record): bool
+    {
+        return $record?->isOfAnonymizedAccount() ?? false;
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema
@@ -133,7 +187,12 @@ final class BookingResource extends BaseResource
 
                 Select::make('user_id')
                     ->label(__('venue-bookings::messages.fields.user'))
-                    ->options(UserModel::query()->pluck('name', 'id'))
+                    ->options(self::people(...))
+                    ->live()
+                    ->afterStateUpdated(self::textsFollowThePerson(...))
+                    ->helperText(static fn (?BookingModel $record): ?string => self::takesNoTexts($record)
+                        ? null
+                        : (string) __('venue-bookings::messages.fields.user_help'))
                     ->required()
                     ->searchable()
                     ->native(false),
@@ -248,7 +307,7 @@ final class BookingResource extends BaseResource
                             static fn (BookingFieldConfig $field): bool => ! $field->isAssociation(),
                         ));
 
-                        return array_map(static fn (BookingFieldConfig $field) => match (BookingFieldType::from($field->type)) {
+                        return array_map(static fn (BookingFieldConfig $field) => (match (BookingFieldType::from($field->type)) {
                             BookingFieldType::Text => TextInput::make("field_values.{$field->key}")
                                 ->label($field->label)
                                 ->required($field->required),
@@ -269,7 +328,10 @@ final class BookingResource extends BaseResource
                             BookingFieldType::Toggle => Toggle::make("field_values.{$field->key}")
                                 ->label($field->label)
                                 ->required($field->required),
-                        }, $fields);
+                        })
+                            ->disabled(self::takesNoTexts(...))
+                            // Filament checks disabled fields too, and an emptied one may be required
+                            ->validatedWhenNotDehydrated(false), $fields);
                     })
                     ->visible(static function (Get $get): bool {
                         $resourceId = $get('resource_id');
@@ -286,12 +348,16 @@ final class BookingResource extends BaseResource
 
                 Textarea::make('admin_notes')
                     ->label(__('venue-bookings::messages.fields.admin_notes'))
+                    ->helperText(static fn (?BookingModel $record): string => self::takesNoTexts($record)
+                        ? __('venue-bookings::messages.fields.texts_erased')
+                        : __('venue-bookings::messages.fields.admin_notes_help'))
+                    ->disabled(self::takesNoTexts(...))
                     ->rows(3)
                     ->columnSpanFull(),
 
                 Textarea::make('cancellation_reason')
                     ->label(__('venue-bookings::messages.fields.cancellation_reason'))
-                    ->disabled(fn (string $context): bool => $context === 'create')
+                    ->disabled(fn (string $context, ?BookingModel $record): bool => $context === 'create' || self::takesNoTexts($record))
                     ->rows(2)
                     ->columnSpanFull(),
             ])
@@ -331,6 +397,7 @@ final class BookingResource extends BaseResource
 
                 TextColumn::make('user.name')
                     ->label(__('venue-bookings::messages.fields.user'))
+                    ->placeholder(__('venue-bookings::messages.fields.account_gone'))
                     ->sortable()
                     ->searchable()
                     ->visibleFrom('xl'),
@@ -421,6 +488,7 @@ final class BookingResource extends BaseResource
                         ->schema([
                             Textarea::make('reason')
                                 ->label(__('venue-bookings::messages.fields.rejection_reason'))
+                                ->visible(static fn (BookingModel $record): bool => ! self::takesNoTexts($record))
                                 ->required(),
                         ])
                         ->visible(fn (BookingModel $record): bool => $record->status === BookingStatus::Pending)
@@ -429,7 +497,7 @@ final class BookingResource extends BaseResource
                             Gate::authorize('reject', $record);
 
                             $service = app(BookingServiceInterface::class);
-                            $service->rejectBooking($record->id, $data['reason']);
+                            $service->rejectBooking($record->id, $data['reason'] ?? null);
 
                             Notification::make()
                                 ->title(__('venue-bookings::messages.notifications.booking_rejected'))
@@ -445,6 +513,7 @@ final class BookingResource extends BaseResource
                         ->schema([
                             Textarea::make('reason')
                                 ->label(__('venue-bookings::messages.fields.cancellation_reason'))
+                                ->visible(static fn (BookingModel $record): bool => ! self::takesNoTexts($record))
                                 ->required(),
                         ])
                         ->visible(fn (BookingModel $record): bool => $record->status->isActive())
@@ -456,7 +525,7 @@ final class BookingResource extends BaseResource
                             $service->cancelBookingAsStaff(new CancelBookingDTO(
                                 bookingId: $record->id,
                                 userId: (string) Auth::id(),
-                                reason: $data['reason'],
+                                reason: $data['reason'] ?? null,
                             ));
 
                             Notification::make()

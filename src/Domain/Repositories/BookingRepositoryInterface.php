@@ -12,11 +12,20 @@ use Modules\VenueBookings\Domain\ValueObjects\TimeRange;
 
 interface BookingRepositoryInterface
 {
+    /**
+     * Writes the whole booking: a new one, or one read by findForUpdateOrFail() in the same
+     * transaction. One read before could bring back what was erased meanwhile.
+     */
     public function save(Booking $booking): void;
 
     public function find(BookingId $id): ?Booking;
 
     public function findOrFail(BookingId $id): Booking;
+
+    /**
+     * The booking as it is once nobody else is changing it, held until the transaction ends.
+     */
+    public function findForUpdateOrFail(BookingId $id): Booking;
 
     public function delete(BookingId $id): void;
 

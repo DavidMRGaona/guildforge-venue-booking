@@ -201,11 +201,12 @@ final class CompletePastBookingsCommandTest extends ModuleTestCase
 
         $this->assertSame('confirmed', $broken->fresh()?->status->value);
         $this->assertSame('completed', $fine->fresh()?->status->value);
-        // The exception itself goes in the context, so the log keeps its class and stack trace
+        // Its class and where it happened, never its message: a database error carries the row
         $log->shouldHaveReceived('error')
             ->withArgs(fn (string $message, array $context = []): bool => ($context['booking_id'] ?? null) === $broken->id
-                && ($context['exception'] ?? null) instanceof RuntimeException
-                && $context['exception']->getMessage() === 'Simulated failure')
+                && ($context['exception'] ?? null) === RuntimeException::class
+                && str_contains((string) ($context['at'] ?? ''), basename(__FILE__))
+                && ! str_contains((string) json_encode($context), 'Simulated failure'))
             ->once();
     }
 
