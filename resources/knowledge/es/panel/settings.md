@@ -44,7 +44,7 @@ Nombres y horas que reutilizas al preparar los horarios, con **Añadir varios d�
 
 ## Campos predefinidos y personalizados
 
-Son la plantilla de los espacios que no tienen campos propios. La guía de campos explica cómo se usan.
+Son la plantilla con la que empiezan los campos de un espacio nuevo. Cambiarla no toca los espacios que ya guardaron los suyos. La guía de campos explica cómo se usa.
 
 ## Notificaciones
 
