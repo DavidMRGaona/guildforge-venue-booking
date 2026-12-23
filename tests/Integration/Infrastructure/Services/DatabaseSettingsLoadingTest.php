@@ -87,6 +87,32 @@ final class DatabaseSettingsLoadingTest extends TestCase
         $this->assertFalse(config('modules.settings.venue-bookings.predefined_fields.notes.enabled'));
     }
 
+    public function test_a_site_that_never_saved_the_settings_starts_with_a_private_phone_and_notes(): void
+    {
+        $this->registerProvider();
+
+        $this->assertSame('admin_only', config('modules.settings.venue-bookings.predefined_fields.contact_phone.visibility'));
+        $this->assertSame('admin_only', config('modules.settings.venue-bookings.predefined_fields.notes.visibility'));
+        $this->assertSame('public', config('modules.settings.venue-bookings.predefined_fields.activity_name.visibility'));
+    }
+
+    public function test_a_saved_visibility_stays_and_one_never_saved_takes_the_new_default(): void
+    {
+        // The form does not save the visibility of a field that is off
+        SettingModel::create([
+            'key' => 'module_settings:venue-bookings',
+            'value' => json_encode(['predefined_fields' => [
+                'contact_phone' => ['enabled' => true, 'required' => false, 'visibility' => 'public'],
+                'notes' => ['enabled' => false],
+            ]]),
+        ]);
+
+        $this->registerProvider();
+
+        $this->assertSame('public', config('modules.settings.venue-bookings.predefined_fields.contact_phone.visibility'));
+        $this->assertSame('admin_only', config('modules.settings.venue-bookings.predefined_fields.notes.visibility'));
+    }
+
     /**
      * Run the provider's register() as every request does, once the rows inserted in the test
      * are visible to SettingsService (which caches eagerly).

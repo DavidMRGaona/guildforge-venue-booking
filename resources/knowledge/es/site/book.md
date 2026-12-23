@@ -32,7 +32,7 @@ Mientras está pendiente, tu reserva ya ocupa el horario.
 
 ## Los campos del formulario
 
-Cada espacio decide qué te pregunta: por ejemplo, el **Nombre de la actividad**, el **Número de participantes**, un **Teléfono de contacto** o unas **Notas**. El **Número de participantes** no puede pasar de la capacidad del espacio. Algunos datos los ve cualquiera que pulse tu reserva en el calendario, según lo que haya decidido la organización: no escribas nada privado si no hace falta.
+Cada espacio decide qué te pregunta: por ejemplo, el **Nombre de la actividad**, el **Número de participantes**, un **Teléfono de contacto** o unas **Notas**. El **Número de participantes** no puede pasar de la capacidad del espacio. Tú siempre ves los datos de tu reserva en **Mis reservas**. Quién más los ve lo decide la organización, y algunos puede verlos cualquiera que pulse tu reserva en el calendario: no escribas nada privado si no hace falta.
 
 Si tu web tiene mesas de rol y la organización lo permite, puedes asociar la reserva a una de tus mesas o campañas publicadas.
 

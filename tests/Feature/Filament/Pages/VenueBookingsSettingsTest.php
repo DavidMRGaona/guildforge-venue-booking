@@ -10,6 +10,7 @@ use App\Filament\Clusters\SettingsCluster;
 use App\Filament\Pages\ModuleSettingsPage;
 use App\Infrastructure\Persistence\Eloquent\Models\SettingModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use Filament\Actions\Testing\TestAction;
 use Livewire\Livewire;
 use Modules\VenueBookings\Filament\Pages\VenueBookingsSettings;
 use Modules\VenueBookings\VenueBookingsServiceProvider;
@@ -274,6 +275,53 @@ final class VenueBookingsSettingsTest extends ModuleTestCase
         $this->assertSame(9, (int) $decoded['max_active_bookings_per_user']);
         $this->assertSame(5, (int) $decoded['notifications']['reminder_hours_before']);
         $this->assertFalse($decoded['notifications']['notify_on_booking_created']);
+    }
+
+    public function test_turning_the_phone_and_notes_on_keeps_them_for_administrators(): void
+    {
+        $this->actingAs($this->admin);
+
+        Livewire::test(VenueBookingsSettings::class)
+            ->fillForm([
+                'predefined_fields.contact_phone.enabled' => true,
+                'predefined_fields.notes.enabled' => true,
+            ])
+            ->assertDontSee(__('venue-bookings::messages.settings.public_phone.heading'))
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $saved = json_decode((string) SettingModel::where('key', 'module_settings:venue-bookings')->value('value'), true);
+        $this->assertSame('admin_only', $saved['predefined_fields']['contact_phone']['visibility']);
+        $this->assertSame('admin_only', $saved['predefined_fields']['notes']['visibility']);
+    }
+
+    public function test_making_the_phone_public_warns_before_saving(): void
+    {
+        $this->actingAs($this->admin);
+
+        Livewire::test(VenueBookingsSettings::class)
+            ->fillForm(['predefined_fields.contact_phone.enabled' => true, 'predefined_fields.notes.enabled' => true])
+            ->set('data.predefined_fields.notes.visibility', 'public')
+            ->assertDontSee(__('venue-bookings::messages.settings.public_phone.heading'))
+            ->set('data.predefined_fields.contact_phone.visibility', 'public')
+            ->assertSee(__('venue-bookings::messages.settings.public_phone.heading'))
+            ->set('data.predefined_fields.contact_phone.visibility', 'authenticated')
+            ->assertDontSee(__('venue-bookings::messages.settings.public_phone.heading'))
+            ->set('data.predefined_fields.contact_phone.visibility', 'public')
+            ->set('data.predefined_fields.contact_phone.enabled', false)
+            ->assertDontSee(__('venue-bookings::messages.settings.public_phone.heading'));
+
+        $this->assertDatabaseMissing('settings', ['key' => 'module_settings:venue-bookings']);
+    }
+
+    public function test_a_field_added_to_the_template_starts_for_registered_users(): void
+    {
+        $this->actingAs($this->admin);
+
+        $page = Livewire::test(VenueBookingsSettings::class)
+            ->callAction(TestAction::make('add')->schemaComponent('custom_fields'));
+
+        $this->assertSame(['authenticated'], array_column(array_values($page->get('data.custom_fields')), 'visibility'));
     }
 
     public function test_the_generic_settings_page_hands_over_to_the_module_page(): void

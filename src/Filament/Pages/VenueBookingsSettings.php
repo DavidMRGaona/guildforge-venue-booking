@@ -21,7 +21,6 @@ use Filament\Forms\Contracts\HasForms;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Component;
-use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
@@ -29,6 +28,7 @@ use Modules\VenueBookings\Application\Services\ModuleIntegrationServiceInterface
 use Modules\VenueBookings\Domain\Enums\ApprovalMode;
 use Modules\VenueBookings\Domain\Enums\BookingFieldType;
 use Modules\VenueBookings\Domain\Enums\FieldVisibility;
+use Modules\VenueBookings\Filament\Support\BookingFieldSchemas;
 
 /**
  * @property Schema $form
@@ -169,10 +169,10 @@ final class VenueBookingsSettings extends Page implements HasForms
 
             Section::make(__('venue-bookings::messages.settings.sections.predefined_fields'))
                 ->schema([
-                    self::predefinedFieldSchema('activity_name', 'venue-bookings::messages.settings.fields.field_activity_name'),
-                    self::predefinedFieldSchema('num_participants', 'venue-bookings::messages.settings.fields.field_num_participants'),
-                    self::predefinedFieldSchema('contact_phone', 'venue-bookings::messages.settings.fields.field_contact_phone'),
-                    self::predefinedFieldSchema('notes', 'venue-bookings::messages.settings.fields.field_notes'),
+                    BookingFieldSchemas::predefined('predefined_fields', 'activity_name'),
+                    BookingFieldSchemas::predefined('predefined_fields', 'num_participants'),
+                    BookingFieldSchemas::predefined('predefined_fields', 'contact_phone'),
+                    BookingFieldSchemas::predefined('predefined_fields', 'notes'),
                 ])
                 ->collapsible(),
 
@@ -201,11 +201,7 @@ final class VenueBookingsSettings extends Page implements HasForms
                             Toggle::make('required')
                                 ->label(__('venue-bookings::messages.settings.fields.custom_field_required')),
 
-                            Select::make('visibility')
-                                ->label(__('venue-bookings::messages.settings.fields.custom_field_visibility'))
-                                ->options(FieldVisibility::options())
-                                ->default(FieldVisibility::Public->value)
-                                ->native(false),
+                            BookingFieldSchemas::customVisibility(),
 
                             Textarea::make('options')
                                 ->label(__('venue-bookings::messages.settings.fields.custom_field_options'))
@@ -310,25 +306,5 @@ final class VenueBookingsSettings extends Page implements HasForms
                 ->label(__('common.save'))
                 ->submit('save'),
         ];
-    }
-
-    private static function predefinedFieldSchema(string $fieldKey, string $labelKey): Grid
-    {
-        return Grid::make(3)
-            ->schema([
-                Toggle::make("predefined_fields.{$fieldKey}.enabled")
-                    ->label(__($labelKey))
-                    ->live(),
-
-                Toggle::make("predefined_fields.{$fieldKey}.required")
-                    ->label(__('venue-bookings::messages.settings.fields.field_required'))
-                    ->visible(fn (Get $get): bool => (bool) $get("predefined_fields.{$fieldKey}.enabled")),
-
-                Select::make("predefined_fields.{$fieldKey}.visibility")
-                    ->label(__('venue-bookings::messages.settings.fields.field_visibility'))
-                    ->options(FieldVisibility::options())
-                    ->native(false)
-                    ->visible(fn (Get $get): bool => (bool) $get("predefined_fields.{$fieldKey}.enabled")),
-            ]);
     }
 }

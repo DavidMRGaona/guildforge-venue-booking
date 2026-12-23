@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\VenueBookings\Domain\ValueObjects;
 
+use Modules\VenueBookings\Domain\Enums\FieldVisibility;
+
 final readonly class BookingFieldConfig
 {
     /** Fields that link the booking to a game table, campaign or tournament, stored in their own columns */
@@ -15,6 +17,13 @@ final readonly class BookingFieldConfig
 
     /** The number of participants, capped by the capacity of the space when it has one */
     public const string NUM_PARTICIPANTS_KEY = 'num_participants';
+
+    public const string CONTACT_PHONE_KEY = 'contact_phone';
+
+    public const string NOTES_KEY = 'notes';
+
+    /** What people write about themselves: whoever books is asked for it whoever may read it, and it starts private */
+    private const array PERSONAL_KEYS = [self::CONTACT_PHONE_KEY, self::NOTES_KEY];
 
     /**
      * Each option is sent as `value` and shown as `label`: a game table, campaign or tournament
@@ -36,6 +45,24 @@ final readonly class BookingFieldConfig
     public function isSelectField(): bool
     {
         return $this->type === 'select';
+    }
+
+    /**
+     * Who reads a predefined field nobody chose it for: it is not saved while the field is off.
+     */
+    public static function visibilityWhenNotSaved(string $key): FieldVisibility
+    {
+        return self::isPersonalKey($key) ? FieldVisibility::AdminOnly : FieldVisibility::Authenticated;
+    }
+
+    public static function isPersonalKey(string $key): bool
+    {
+        return in_array($key, self::PERSONAL_KEYS, true);
+    }
+
+    public function isPersonal(): bool
+    {
+        return self::isPersonalKey($this->key);
     }
 
     public function isAssociation(): bool

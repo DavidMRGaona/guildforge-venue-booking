@@ -42,10 +42,10 @@ final class BookingCalendarController extends Controller
                 $minConsecutiveSlots = $schedule->minConsecutiveSlots ?? 1;
                 $maxConsecutiveSlots = $schedule->maxConsecutiveSlots ?? 4;
 
-                $visibleFields = $fieldConfigService->getVisibleFields($r->id->value, $user);
+                $formFields = $fieldConfigService->getFormFields($r->id->value, $user);
                 $fieldDefs = array_map(
                     fn ($f) => FieldDefinitionResponseDTO::fromConfig($f)->toArray(),
-                    $visibleFields,
+                    $formFields,
                 );
 
                 return BookableResourceResponseDTO::fromEntity($r, $schedulingMode, $fieldDefs, $minConsecutiveSlots, $maxConsecutiveSlots)->toArray();

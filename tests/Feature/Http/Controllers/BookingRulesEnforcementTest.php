@@ -7,9 +7,11 @@ namespace Modules\VenueBookings\Tests\Feature\Http\Controllers;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Carbon\CarbonImmutable;
 use Closure;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Inertia\Testing\AssertableInertia;
 use Modules\VenueBookings\Application\Services\BookingLockInterface;
 use Modules\VenueBookings\Domain\Exceptions\BookingBusyException;
 use Modules\VenueBookings\Infrastructure\Persistence\Eloquent\Models\BookableResourceModel;
@@ -294,6 +296,50 @@ final class BookingRulesEnforcementTest extends ModuleTestCase
                 'custom_fields' => [],
             ],
         ]);
+    }
+
+    public function test_a_phone_for_administrators_is_asked_for_and_read_only_by_them_and_whoever_booked(): void
+    {
+        $this->room->update(['field_config' => ['predefined_fields' => [
+            'contact_phone' => ['enabled' => true, 'required' => true, 'visibility' => 'admin_only'],
+            'notes' => ['enabled' => true, 'required' => false, 'visibility' => 'admin_only'],
+        ], 'custom_fields' => [
+            ['key' => 'deposit', 'label' => 'Fianza', 'type' => 'text', 'required' => false, 'visibility' => 'admin_only'],
+        ]]]);
+
+        $this->actingAs($this->user)->get(route('bookings.index'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('resources', function (Collection $resources): bool {
+                $fields = $resources->firstWhere('id', $this->room->id)['field_definitions'] ?? [];
+
+                return array_diff(['contact_phone', 'notes'], array_column($fields, 'key')) === [];
+            }));
+        $this->actingAs($this->user)
+            ->post(route('bookings.store'), [
+                'resource_id' => $this->room->id,
+                'date' => '2026-11-12',
+                'start_time' => '10:00',
+                'end_time' => '11:00',
+                'field_values' => ['contact_phone' => '600123456', 'notes' => 'Llevo perro'],
+            ])
+            ->assertRedirect(route('bookings.my-bookings'));
+
+        // Filled in by the staff in the panel, for themselves
+        $booking = BookingModel::query()->sole();
+        $booking->update(['field_values' => [
+            ...($booking->field_values ?? []),
+            ['field_key' => 'deposit', 'field_label' => 'Fianza', 'value' => 'No devuelta', 'visibility' => 'admin_only'],
+        ]]);
+
+        $detail = route('bookings.api.show', $booking->id);
+        $written = fn (): array => $this->getJson($detail)->assertOk()->collect('field_values')->pluck('value')->sort()->values()->all();
+
+        $this->assertSame(['600123456', 'Llevo perro'], $written());
+        $this->actingAs(UserModel::factory()->admin()->create());
+        $this->assertSame(['600123456', 'Llevo perro', 'No devuelta'], $written());
+        $this->actingAs(UserModel::factory()->create());
+        $this->assertSame([], $written());
+        auth()->logout();
+        $this->assertSame([], $written());
     }
 
     /**

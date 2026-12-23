@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Modules\VenueBookings\Tests\Feature\Filament\Resources;
 
+use Filament\Actions\Testing\TestAction;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Modules\VenueBookings\Filament\Resources\BookableResourceResource;
 use Modules\VenueBookings\Filament\Resources\BookableResourceResource\Pages\CreateBookableResource;
+use Modules\VenueBookings\Filament\Resources\BookableResourceResource\Pages\EditBookableResource;
 use Modules\VenueBookings\Infrastructure\Persistence\Eloquent\Models\BookableResourceModel;
 use Tests\Support\Authorization\CreatesUsersWithPermissions;
 use Tests\Support\Modules\InteractsWithModulePanel;
@@ -78,6 +81,62 @@ final class BookableResourceCreateTest extends ModuleTestCase
 
         $this->assertFalse($config['predefined_fields']['activity_name']['enabled']);
         $this->assertTrue($config['predefined_fields']['num_participants']['enabled']);
+    }
+
+    public function test_the_phone_and_notes_of_a_new_space_start_for_administrators(): void
+    {
+        // The template of this site holds no visibility for them: they were always off
+        Livewire::test(CreateBookableResource::class)
+            ->fillForm([
+                'name' => 'Sala con teléfono',
+                'field_config.predefined_fields.contact_phone.enabled' => true,
+                'field_config.predefined_fields.notes.enabled' => true,
+            ])
+            ->assertDontSee(__('venue-bookings::messages.settings.public_phone.heading'))
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $fields = $this->storedFieldConfig('Sala con teléfono')['predefined_fields'];
+        $this->assertSame('admin_only', $fields['contact_phone']['visibility']);
+        $this->assertSame('admin_only', $fields['notes']['visibility']);
+    }
+
+    public function test_a_space_that_already_shows_the_phone_keeps_doing_so_with_a_warning(): void
+    {
+        $space = $this->space(['contact_phone' => ['enabled' => true, 'required' => false, 'visibility' => 'public'], 'notes' => ['enabled' => false]]);
+
+        Livewire::test(EditBookableResource::class, ['record' => $space->id])
+            ->assertSee(__('venue-bookings::messages.settings.public_phone.heading'))
+            ->set('data.field_config.predefined_fields.notes.enabled', true)
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $fields = $space->refresh()->field_config['predefined_fields'] ?? [];
+        $this->assertSame('public', $fields['contact_phone']['visibility']);
+        $this->assertSame('admin_only', $fields['notes']['visibility']);
+    }
+
+    public function test_a_field_added_to_a_space_starts_for_registered_users(): void
+    {
+        $page = Livewire::test(EditBookableResource::class, ['record' => $this->space([])->id])
+            ->callAction(TestAction::make('add')->schemaComponent('field_config.custom_fields'));
+
+        $this->assertSame(['authenticated'], array_column(array_values($page->get('data.field_config.custom_fields')), 'visibility'));
+    }
+
+    /**
+     * @param  array<string, array<string, mixed>>  $predefinedFields
+     */
+    private function space(array $predefinedFields): BookableResourceModel
+    {
+        return BookableResourceModel::create([
+            'id' => (string) Str::uuid(),
+            'name' => 'Sala',
+            'slug' => 'sala',
+            'status' => 'active',
+            'sort_order' => 0,
+            'field_config' => ['predefined_fields' => $predefinedFields, 'custom_fields' => []],
+        ]);
     }
 
     /**
