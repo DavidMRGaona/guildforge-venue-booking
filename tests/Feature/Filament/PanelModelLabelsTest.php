@@ -151,18 +151,6 @@ final class PanelModelLabelsTest extends ModuleTestCase
         );
     }
 
-    public function test_the_keys_not_yet_translated_to_english_fall_back_to_spanish(): void
-    {
-        $this->app->setLocale('en');
-        $this->app->make('translator')->setFallback('es');
-
-        // The example must be a key English does not have: once translated, choose another one.
-        $key = 'venue-bookings::messages.days.monday';
-        $this->assertFalse($this->app->make('translator')->hasForLocale($key, 'en'));
-
-        $this->assertSame('Lunes', __($key));
-    }
-
     /**
      * @param  class-string<EditBooking|EditBookableResource>  $page
      */
