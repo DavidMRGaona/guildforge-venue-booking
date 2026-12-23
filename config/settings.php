@@ -18,8 +18,9 @@ return [
     'predefined_fields' => [
         'activity_name' => ['enabled' => false, 'required' => false, 'visibility' => 'public'],
         'num_participants' => ['enabled' => false, 'required' => false, 'visibility' => 'public'],
-        'contact_phone' => ['enabled' => false, 'required' => false, 'visibility' => 'public'],
-        'notes' => ['enabled' => false, 'required' => false, 'visibility' => 'public'],
+        // About whoever books: private until the association decides otherwise
+        'contact_phone' => ['enabled' => false, 'required' => false, 'visibility' => 'admin_only'],
+        'notes' => ['enabled' => false, 'required' => false, 'visibility' => 'admin_only'],
     ],
     'custom_fields' => [],
     'notifications' => [

@@ -69,7 +69,7 @@ Se configura en el panel: **Sistema → Configuración → Reservas** (permiso `
 | `auto_complete_enabled` | `true` | Completar automáticamente las reservas confirmadas ya terminadas |
 | `auto_complete_after_hours` | `24` | Horas tras el fin de la reserva para completarla (0–720) |
 | `time_block_presets` | ninguno | Bloques horarios predefinidos |
-| `predefined_fields` | actividad, participantes, teléfono y notas, todos desactivados | Campos predefinidos con visibilidad configurable; el número de participantes no admite más que la capacidad del espacio, si tiene una (web y panel) |
+| `predefined_fields` | actividad, participantes, teléfono y notas, todos desactivados. Teléfono y notas con visibilidad `admin_only` | Campos predefinidos con visibilidad configurable. El teléfono y las notas se piden a quien reserva aunque solo los lea la administración; el número de participantes no admite más que la capacidad del espacio, si tiene una (web y panel) |
 | `custom_fields` | ninguno | Campos personalizados |
 | `notifications` | todas activadas, recordatorio 24 horas antes | Avisos por email y recordatorio |
 | `associations` | desactivadas, visibles para usuarios registrados | Asociación con mesas de rol, campañas y torneos |
@@ -189,7 +189,7 @@ El detalle de una reserva (`/reservas/api/bookings/{booking}`) es público, porq
 
 | Dato | Quién lo ve |
 |------|-------------|
-| Espacio, fecha, hora, estado y campos con visibilidad «Público» | Cualquiera, con o sin sesión; los demás campos siguen su visibilidad. **Ojo:** un campo como `contact_phone` o `notes` configurado como «Público» sale a los invitados en `field_values`; déjalo en «Autenticado» o «Con permiso» si no debe verlo cualquiera |
+| Espacio, fecha, hora, estado y campos con visibilidad «Público» | Cualquiera, con o sin sesión; los demás campos siguen su visibilidad. Quien reservó lee siempre los de su reserva. **Ojo:** un campo como `contact_phone` o `notes` configurado como «Público» sale a los invitados en `field_values`. Los dos nacen en «Solo administradores», y poner el teléfono en «Público» avisa |
 | `game_table_name` y `campaign_name` | Solo si el ajuste `associations.game_tables_visibility` / `campaigns_visibility` lo permite a quien mira (la misma visibilidad que el campo del formulario, con la asociación activada) **y** el módulo de mesas muestra esa mesa o campaña a esa persona, por el contrato de actividad del core. Una mesa o campaña en borrador o privada no se nombra nunca; si el módulo no responde, tampoco. **Necesita game-tables 2.47.0 o posterior**, que es cuando salieron sus fuentes de actividad: con una versión anterior el lector responde «no existe» y los nombres desaparecen para todo el mundo, también para el equipo; con game-tables deshabilitado tampoco salen |
 | `cancellation_reason` (motivo de cancelación o rechazo, texto libre) | Quien reservó y `bookings.manage` |
 | `user_name` y `admin_notes` | Solo `bookings.manage` |

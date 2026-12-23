@@ -25,7 +25,7 @@ El **Número de participantes** no admite un número mayor que la **Capacidad** 
 
 ## Visibilidad
 
-La **Visibilidad** decide quién rellena el campo en la web y quién ve su valor al pulsar una reserva en el calendario:
+La **Visibilidad** decide quién ve el valor del campo al pulsar una reserva en el calendario y, salvo en el teléfono y las notas, también quién lo rellena en la web:
 
 | Visibilidad | Quién |
 |---|---|
@@ -34,10 +34,14 @@ La **Visibilidad** decide quién rellena el campo en la web y quién ve su valor
 | **Con permiso** | Quien tiene **Gestionar reservas**. |
 | **Solo administradores** | Solo la administración. |
 
-Quien no ve un campo tampoco lo rellena: un campo **Con permiso** no sale en el formulario de una persona sin ese permiso. La propia persona siempre ve sus datos en **Mis reservas**.
+Quien no ve un campo tampoco lo rellena: un campo **Con permiso** no sale en el formulario de una persona sin ese permiso.
+
+El **Teléfono de contacto** y las **Notas** son distintos: se piden siempre a quien reserva, y la visibilidad solo decide quién los lee después. Empiezan en **Solo administradores**. Un campo personalizado empieza en **Usuarios registrados**.
+
+La propia persona siempre ve los datos de su reserva, en el calendario y en **Mis reservas**. Quien tiene **Gestionar reservas** los ve todos en la ficha de la reserva del panel.
 
 > [!IMPORTANT]
-> Lo que se escribe en un campo **Público** lo puede leer cualquiera en el calendario. Usa **Usuarios registrados** o más para teléfonos y otros datos personales.
+> Lo que se escribe en un campo **Público** lo puede leer cualquiera en el calendario. Al poner el teléfono en **Público** sale un aviso antes de guardar. Usa **Usuarios registrados** o más para teléfonos y otros datos personales.
 
 ## Campos personalizados
 

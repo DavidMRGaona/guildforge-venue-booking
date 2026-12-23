@@ -187,6 +187,10 @@ return [
             'resource_custom_fields' => 'Campos personalizados',
             'automation' => 'Automatización',
         ],
+        'public_phone' => [
+            'heading' => 'El teléfono será público',
+            'description' => 'Cualquiera que pulse una reserva en el calendario verá el teléfono de quien la hizo, también sin cuenta. Elige otra visibilidad si no es lo que quieres.',
+        ],
         'fields' => [
             'approval_mode' => 'Modo de aprobación',
             'max_active_bookings_per_user' => 'Máximo de reservas activas por usuario',

@@ -16,7 +16,6 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
@@ -29,11 +28,11 @@ use Filament\Tables\Table;
 use Illuminate\Support\Str;
 use Modules\VenueBookings\Domain\Enums\BookableResourceStatus;
 use Modules\VenueBookings\Domain\Enums\BookingFieldType;
-use Modules\VenueBookings\Domain\Enums\FieldVisibility;
 use Modules\VenueBookings\Domain\Enums\SchedulingMode;
 use Modules\VenueBookings\Filament\Resources\BookableResourceResource\Pages\CreateBookableResource;
 use Modules\VenueBookings\Filament\Resources\BookableResourceResource\Pages\EditBookableResource;
 use Modules\VenueBookings\Filament\Resources\BookableResourceResource\Pages\ListBookableResources;
+use Modules\VenueBookings\Filament\Support\BookingFieldSchemas;
 use Modules\VenueBookings\Infrastructure\Persistence\Eloquent\Models\BookableResourceModel;
 use Modules\VenueBookings\Infrastructure\Services\BookingSettingsReader;
 
@@ -297,10 +296,10 @@ final class BookableResourceResource extends BaseResource
                             ->schema([
                                 Section::make(__('venue-bookings::messages.settings.sections.resource_predefined_fields'))
                                     ->schema([
-                                        self::predefinedFieldSchema('activity_name', 'venue-bookings::messages.settings.fields.field_activity_name'),
-                                        self::predefinedFieldSchema('num_participants', 'venue-bookings::messages.settings.fields.field_num_participants'),
-                                        self::predefinedFieldSchema('contact_phone', 'venue-bookings::messages.settings.fields.field_contact_phone'),
-                                        self::predefinedFieldSchema('notes', 'venue-bookings::messages.settings.fields.field_notes'),
+                                        BookingFieldSchemas::predefined('field_config.predefined_fields', 'activity_name'),
+                                        BookingFieldSchemas::predefined('field_config.predefined_fields', 'num_participants'),
+                                        BookingFieldSchemas::predefined('field_config.predefined_fields', 'contact_phone'),
+                                        BookingFieldSchemas::predefined('field_config.predefined_fields', 'notes'),
                                     ])
                                     ->collapsible(),
 
@@ -329,11 +328,7 @@ final class BookableResourceResource extends BaseResource
                                                 Toggle::make('required')
                                                     ->label(__('venue-bookings::messages.settings.fields.custom_field_required')),
 
-                                                Select::make('visibility')
-                                                    ->label(__('venue-bookings::messages.settings.fields.custom_field_visibility'))
-                                                    ->options(FieldVisibility::options())
-                                                    ->default(FieldVisibility::Public->value)
-                                                    ->native(false),
+                                                BookingFieldSchemas::customVisibility(),
 
                                                 Textarea::make('options')
                                                     ->label(__('venue-bookings::messages.settings.fields.custom_field_options'))
@@ -409,27 +404,5 @@ final class BookableResourceResource extends BaseResource
             'create' => CreateBookableResource::route('/create'),
             'edit' => EditBookableResource::route('/{record}/edit'),
         ];
-    }
-
-    private static function predefinedFieldSchema(string $fieldKey, string $labelKey): Grid
-    {
-        return Grid::make(3)
-            ->schema([
-                Toggle::make("field_config.predefined_fields.{$fieldKey}.enabled")
-                    ->label(__($labelKey))
-                    ->default(false)
-                    ->live(),
-
-                Toggle::make("field_config.predefined_fields.{$fieldKey}.required")
-                    ->label(__('venue-bookings::messages.settings.fields.field_required'))
-                    ->visible(fn (Get $get): bool => (bool) $get("field_config.predefined_fields.{$fieldKey}.enabled")),
-
-                Select::make("field_config.predefined_fields.{$fieldKey}.visibility")
-                    ->label(__('venue-bookings::messages.settings.fields.field_visibility'))
-                    ->options(FieldVisibility::options())
-                    ->default(FieldVisibility::Public->value)
-                    ->native(false)
-                    ->visible(fn (Get $get): bool => (bool) $get("field_config.predefined_fields.{$fieldKey}.enabled")),
-            ]);
     }
 }

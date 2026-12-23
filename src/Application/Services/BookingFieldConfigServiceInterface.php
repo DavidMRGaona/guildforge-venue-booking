@@ -29,6 +29,14 @@ interface BookingFieldConfigServiceInterface
     public function getVisibleFields(string $resourceId, ?UserModel $user): array;
 
     /**
+     * What the booking form asks this person for: the fields they may read, plus their own phone and
+     * notes, whoever may read those afterwards. Never use it to decide what is shown of a booking.
+     *
+     * @return array<BookingFieldConfig>
+     */
+    public function getFormFields(string $resourceId, ?UserModel $user): array;
+
+    /**
      * Keys of the fields getVisibleFields() would return, decided from the settings alone:
      * the game tables, campaigns and tournaments a form would offer are never listed.
      *
@@ -37,6 +45,8 @@ interface BookingFieldConfigServiceInterface
     public function getVisibleFieldKeys(string $resourceId, ?UserModel $user): array;
 
     /**
+     * The rules of getFormFields().
+     *
      * @return array<string, mixed>
      */
     public function getValidationRules(string $resourceId, ?UserModel $user): array;

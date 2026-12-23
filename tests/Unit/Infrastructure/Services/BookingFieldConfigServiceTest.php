@@ -126,6 +126,49 @@ final class BookingFieldConfigServiceTest extends TestCase
         $this->assertSame(FieldVisibility::AdminOnly->value, $fields[1]->visibility);
     }
 
+    public function test_whoever_books_is_asked_for_their_phone_and_notes_whoever_reads_them_afterwards(): void
+    {
+        $this->mockResourceWithFieldConfig([
+            'predefined_fields' => [
+                'activity_name' => ['enabled' => true, 'required' => false, 'visibility' => 'admin_only'],
+                'num_participants' => ['enabled' => true, 'required' => false, 'visibility' => 'authenticated'],
+                'contact_phone' => ['enabled' => true, 'required' => true, 'visibility' => 'admin_only'],
+                'notes' => ['enabled' => true, 'required' => false, 'visibility' => 'permission'],
+            ],
+            'custom_fields' => [
+                ['key' => 'deposit', 'label' => 'Fianza', 'type' => 'text', 'required' => false, 'visibility' => 'admin_only'],
+            ],
+        ]);
+        $person = UserModel::factory()->make();
+
+        $keys = static fn (array $fields): array => array_column($fields, 'key');
+
+        $this->assertSame(['num_participants', 'contact_phone', 'notes'], $keys($this->service->getFormFields($this->resourceId, $person)));
+        $this->assertSame(['num_participants'], $keys($this->service->getVisibleFields($this->resourceId, $person)));
+        $this->assertSame([], $keys($this->service->getFormFields($this->resourceId, null)));
+        $rules = $this->service->getValidationRules($this->resourceId, $person);
+        $this->assertSame(['required', 'string', 'max:255'], $rules['field_values.contact_phone']);
+        $this->assertSame(['nullable', 'string', 'max:2000'], $rules['field_values.notes']);
+        $this->assertArrayNotHasKey('field_values.deposit', $rules);
+    }
+
+    public function test_a_phone_or_notes_without_a_saved_visibility_are_for_administrators_only(): void
+    {
+        $this->mockResourceWithFieldConfig([
+            'predefined_fields' => [
+                'activity_name' => ['enabled' => true],
+                'contact_phone' => ['enabled' => true, 'visibility' => null],
+                'notes' => ['enabled' => true],
+            ],
+            'custom_fields' => [],
+        ]);
+
+        $this->assertSame(
+            ['activity_name' => 'authenticated', 'contact_phone' => 'admin_only', 'notes' => 'admin_only'],
+            array_column($this->service->getEnabledFields($this->resourceId), 'visibility', 'key'),
+        );
+    }
+
     public function test_get_enabled_fields_returns_empty_when_no_field_config(): void
     {
         $this->mockResourceWithFieldConfig(null);

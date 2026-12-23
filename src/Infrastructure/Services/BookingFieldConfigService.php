@@ -54,6 +54,18 @@ final readonly class BookingFieldConfigService implements BookingFieldConfigServ
     }
 
     /**
+     * @return array<BookingFieldConfig>
+     */
+    public function getFormFields(string $resourceId, ?UserModel $user): array
+    {
+        return array_values(array_filter(
+            $this->getEnabledFields($resourceId, $user),
+            fn (BookingFieldConfig $field): bool => $this->isVisibleToUser($field, $user)
+                || ($user instanceof UserModel && $field->isPersonal()),
+        ));
+    }
+
+    /**
      * @return list<string>
      */
     public function getVisibleFieldKeys(string $resourceId, ?UserModel $user): array
@@ -70,9 +82,8 @@ final readonly class BookingFieldConfigService implements BookingFieldConfigServ
     public function getValidationRules(string $resourceId, ?UserModel $user): array
     {
         $rules = [];
-        $visibleFields = $this->getVisibleFields($resourceId, $user);
 
-        foreach ($visibleFields as $field) {
+        foreach ($this->getFormFields($resourceId, $user) as $field) {
             // Rule objects rather than a pipe string: an option may contain a comma or a pipe
             $rules["field_values.{$field->key}"] = [
                 $field->required ? 'required' : 'nullable',
@@ -199,11 +210,11 @@ final readonly class BookingFieldConfigService implements BookingFieldConfigServ
                 'label' => __('venue-bookings::messages.fields.num_participants'),
                 'type' => BookingFieldType::Number,
             ],
-            'contact_phone' => [
+            BookingFieldConfig::CONTACT_PHONE_KEY => [
                 'label' => __('venue-bookings::messages.fields.contact_phone'),
                 'type' => BookingFieldType::Text,
             ],
-            'notes' => [
+            BookingFieldConfig::NOTES_KEY => [
                 'label' => __('venue-bookings::messages.fields.notes'),
                 'type' => BookingFieldType::Textarea,
             ],
@@ -216,7 +227,9 @@ final readonly class BookingFieldConfigService implements BookingFieldConfigServ
 
             $meta = $predefinedMeta[$key];
             $required = (bool) ($fieldConfig['required'] ?? false);
-            $visibility = FieldVisibility::from($fieldConfig['visibility'] ?? 'authenticated');
+            $visibility = isset($fieldConfig['visibility'])
+                ? FieldVisibility::from($fieldConfig['visibility'])
+                : BookingFieldConfig::visibilityWhenNotSaved($key);
 
             $fields[] = new BookingFieldConfig(
                 key: $key,
