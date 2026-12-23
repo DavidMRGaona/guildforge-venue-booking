@@ -379,6 +379,7 @@ src/modules/venue-bookings/
 │   │   └── Requests/          # Form Requests
 │   ├── Infrastructure/
 │   │   ├── Activity/          # Fuente de actividad de los logros y su publicación de cambios
+│   │   ├── Mail/              # Título actual de las reservas silenciadas
 │   │   ├── Listeners/         # Listeners de eventos (notificaciones)
 │   │   ├── Persistence/       # Modelos y repositorios Eloquent
 │   │   └── Services/          # Implementaciones de servicios
