@@ -9,6 +9,7 @@ use App\Application\Analytics\DTOs\UsageEventDefinitionDTO;
 use App\Application\Analytics\DTOs\UsageFilterDTO;
 use App\Application\Authorization\Services\AuthorizationServiceInterface;
 use App\Application\Knowledge\Contracts\KnowledgeCapabilityInterface;
+use App\Application\Legal\Contracts\PrivacyPolicyPiecesInterface;
 use App\Application\Mail\Content\Contracts\EditableMailInterface;
 use App\Application\Mail\Contracts\MailSubjectTitleSourceInterface;
 use App\Application\Mail\DTOs\MailCategoryDTO;
@@ -57,6 +58,7 @@ use Modules\VenueBookings\Infrastructure\Activity\AnnouncesActivityChanges;
 use Modules\VenueBookings\Infrastructure\Activity\BookingActivitySource;
 use Modules\VenueBookings\Infrastructure\Analytics\VenueBookingsUsageEvents;
 use Modules\VenueBookings\Infrastructure\Knowledge\CancelsOwnBookingsCapability;
+use Modules\VenueBookings\Infrastructure\Legal\VenueBookingsPolicyPieces;
 use Modules\VenueBookings\Infrastructure\Listeners\NotifyMemberOnBookingReceived;
 use Modules\VenueBookings\Infrastructure\Listeners\NotifyOnBookingCancelled;
 use Modules\VenueBookings\Infrastructure\Listeners\NotifyOnBookingConfirmed;
@@ -237,6 +239,16 @@ final class VenueBookingsServiceProvider extends ModuleServiceProvider
     public function registerPersonalDataSources(): array
     {
         return [BookingsPersonalDataSource::class];
+    }
+
+    /**
+     * What the privacy policy says about the module (core >= 3.128, core#1278).
+     *
+     * @return array<class-string<PrivacyPolicyPiecesInterface>>
+     */
+    public function registerPrivacyPolicyPieces(): array
+    {
+        return [VenueBookingsPolicyPieces::class];
     }
 
     /**
