@@ -24,7 +24,7 @@ Sistema de reservas del local para gestionar espacios y horarios, con calendario
 
 ## Requisitos
 
-- GuildForge core `^3.117.0` (contrato de datos personales; antes, líneas de los correos con nombres, espacios y motivos como texto, `LiteralMailLine`; antes, correos editables desde el panel; antes, eventos y filtros de uso para la analítica del sitio; antes, registros enlazables con lo que organiza cada persona, para las mesas y campañas de una reserva; antes, contrato de actividad para los logros; ajustes del módulo solo en su página del clúster «Configuración»; peticiones de módulos en las propuestas de evento; centro de avisos con `forgetActor()` al anonimizar; base de conocimiento con guías y botones con parámetros; almacenamiento de fechas en UTC y zona horaria de visualización; avisos solo a cargos activos)
+- GuildForge core `^3.128.0` (textos de los módulos en la política de privacidad; antes, contrato de datos personales; antes, líneas de los correos con nombres, espacios y motivos como texto, `LiteralMailLine`; antes, correos editables desde el panel; antes, eventos y filtros de uso para la analítica del sitio; antes, registros enlazables con lo que organiza cada persona, para las mesas y campañas de una reserva; antes, contrato de actividad para los logros; ajustes del módulo solo en su página del clúster «Configuración»; peticiones de módulos en las propuestas de evento; centro de avisos con `forgetActor()` al anonimizar; base de conocimiento con guías y botones con parámetros; almacenamiento de fechas en UTC y zona horaria de visualización; avisos solo a cargos activos)
 - PHP >= 8.5, Laravel >= 13, Filament 5
 
 El core rechaza el módulo si no se cumplen (`module.json` → `requires`).
@@ -251,6 +251,10 @@ La fuente `venue-bookings.bookings` (core#1055, `registerPersonalDataSources()`)
 - **Cambio de persona.** Los textos son de quien tiene la reserva. Al elegir a otra, la página los vacía (menos el número de participantes) y recuerda para quién (`emptiedFor`, bloqueado): lo que llega al guardar se escribió después y se conserva tal cual, también si coincide con lo que había. Si una petición no pasó por ese vaciado, `BookingEditor` solo conserva lo que cambia respecto a lo guardado (`BookingTexts`). La página recuerda además para quién se rellenó (`filledFor`, bloqueado) y descarta sus textos si la reserva ya es de otra persona.
 - **Cuentas que se van.** Reservar o pasar una reserva a otra persona toma antes la fila de la cuenta (`BookingAccountInterface::hold()`) y se rechaza si está desactivada o anonimizada. Aprobar una propuesta de evento solo se rechaza si la cuenta está anonimizada.
 - **Avisos y cola.** El aviso de reserva nueva a quien gestiona nombra a quien reserva y lo declara (`actorId`), así que el core lo olvida con la cuenta. Las notificaciones van cifradas en la cola.
+
+### Política de privacidad
+
+Lo que la política de privacidad del sitio dice de las reservas está en `src/Infrastructure/Legal/VenueBookingsPolicyPieces.php` (contrato del core `docs/modules/privacy-policy-pieces.md`), solo en castellano y sin `lang/`. **Si cambia qué datos se guardan, cuánto tiempo o quién los ve, hay que repasar ese texto en el mismo cambio.** `tests/Feature/Legal/PrivacyPolicyPiecesTest.php` compara sus frases con lo que hace el código.
 
 ## Actividad para los logros
 
