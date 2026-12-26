@@ -21,7 +21,7 @@ final class VenueBookingsPolicyPieces extends AbstractPrivacyPolicyPieces
 {
     public function recipients(): array
     {
-        return [new PolicyLineDTO('Cualquier persona, que puede ver en el calendario de reservas el espacio, el día, el horario y el estado de su reserva, y los datos del formulario que la asociación decida mostrar. Quién ha reservado solo lo ven la asociación y usted.')];
+        return [new PolicyLineDTO('Cualquier persona, que puede ver en el calendario de reservas el espacio, el día, el horario y el estado de su reserva. También los datos del formulario y la actividad ligada a la reserva, si la asociación decide mostrarlos. Quién ha reservado solo lo ven la asociación y usted.')];
     }
 
     public function leaving(): array

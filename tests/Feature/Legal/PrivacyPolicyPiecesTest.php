@@ -65,19 +65,36 @@ final class PrivacyPolicyPiecesTest extends PrivacyPolicyPiecesTestCase
         $this->assertStringStartsWith('Cualquier persona, que puede ver en el calendario de reservas el espacio, el día, el horario y el estado de su reserva', $said);
         $this->assertStringContainsString('Quién ha reservado solo lo ven la asociación y usted.', $said);
 
+        $this->assertStringContainsString('También los datos del formulario y la actividad ligada a la reserva, si la asociación decide mostrarlos.', $said);
+
         $this->travelTo('2026-11-10 12:00:00');
         $this->setUpRoom();
+        config()->set('modules.settings.venue-bookings.predefined_fields', [
+            'activity_name' => ['enabled' => true, 'required' => false, 'visibility' => 'public'],
+            'contact_phone' => ['enabled' => true, 'required' => false, 'visibility' => 'admin_only'],
+        ]);
         $booker = UserModel::factory()->create(['name' => 'Berta Roca', 'display_name' => 'Berta R.']);
         $booking = $this->makeBooking('confirmed', $booker, '2026-11-20');
+        $booking->update(['field_values' => [
+            ['field_key' => 'activity_name', 'field_label' => 'Nombre de la actividad', 'value' => 'Taller de pintura', 'visibility' => 'public'],
+            ['field_key' => 'contact_phone', 'field_label' => 'Teléfono de contacto', 'value' => '612345678', 'visibility' => 'admin_only'],
+        ]]);
 
-        $shown = (string) $this->getJson(route('bookings.api.show', $booking->id))->assertOk()->getContent();
+        $calendar = (string) $this->getJson(route('bookings.api.events', ['resource_id' => $this->room->id, 'start' => '2026-11-16', 'end' => '2026-11-22']))
+            ->assertOk()->assertJsonCount(1)->getContent();
+        $detail = (string) $this->getJson(route('bookings.api.show', $booking->id))->assertOk()->getContent();
 
-        foreach (['Sala grande', '2026-11-20', '18:00', '20:00', 'confirmed'] as $seen) {
-            $this->assertStringContainsString($seen, $shown);
+        foreach (['2026-11-20', '18:00', '20:00', 'confirmed'] as $seen) {
+            $this->assertStringContainsString($seen, $calendar);
+            $this->assertStringContainsString($seen, $detail);
         }
 
-        foreach ([(string) $booker->id, 'Berta', $booker->email] as $hidden) {
-            $this->assertStringNotContainsString($hidden, $shown);
+        $this->assertStringContainsString('Sala grande', $detail);
+        $this->assertStringContainsString('Taller de pintura', $detail);
+
+        foreach ([(string) $booker->id, 'Berta', $booker->email, '612345678'] as $hidden) {
+            $this->assertStringNotContainsString($hidden, $calendar);
+            $this->assertStringNotContainsString($hidden, $detail);
         }
     }
 
