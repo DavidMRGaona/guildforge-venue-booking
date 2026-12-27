@@ -13,7 +13,9 @@ use Modules\VenueBookings\Domain\Exceptions\BookableResourceUnavailableException
 use Modules\VenueBookings\Domain\Exceptions\BookingAlreadyStartedException;
 use Modules\VenueBookings\Domain\Exceptions\BookingCancellationNotAllowedException;
 use Modules\VenueBookings\Domain\Exceptions\BookingLimitExceededException;
+use Modules\VenueBookings\Domain\Exceptions\BookingNotEndedException;
 use Modules\VenueBookings\Domain\Exceptions\BookingNotFoundException;
+use Modules\VenueBookings\Domain\Exceptions\BookingNotStartedException;
 use Modules\VenueBookings\Domain\Exceptions\MaximumSlotsExceededException;
 use Modules\VenueBookings\Domain\Exceptions\MinimumSlotsNotMetException;
 use Modules\VenueBookings\Domain\Exceptions\SlotOutsideScheduleException;
@@ -79,10 +81,11 @@ interface BookingServiceInterface
 
     /**
      * Move a booking to another resource, date or time range from the admin panel, which
-     * authorizes the caller. A finished booking is moved without checks. An active one is
-     * refused onto an inactive resource, when its start changes to a moment already past,
-     * when the range does not fit the resource's slots, or when it overlaps another active
-     * booking; the settings rules do not apply.
+     * authorizes the caller. A finished booking is moved without the space's checks, but the
+     * times of a completed one only change to others that have ended, and those of a no-show to
+     * others that have started (venue timezone). An active one is refused onto an inactive
+     * resource, when its start changes to a moment already past, when the range does not fit the
+     * resource's slots, or when it overlaps another active booking; the settings rules do not apply.
      *
      * @throws BookingNotFoundException
      * @throws BookableResourceUnavailableException
@@ -91,6 +94,8 @@ interface BookingServiceInterface
      * @throws MinimumSlotsNotMetException
      * @throws MaximumSlotsExceededException
      * @throws SlotUnavailableException
+     * @throws BookingNotEndedException
+     * @throws BookingNotStartedException
      */
     public function moveBookingAsStaff(MoveBookingDTO $dto): BookingResponseDTO;
 

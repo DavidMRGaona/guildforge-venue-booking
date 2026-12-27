@@ -36,6 +36,7 @@ use Modules\VenueBookings\Application\Services\ModuleIntegrationServiceInterface
 use Modules\VenueBookings\Domain\Enums\BookingFieldType;
 use Modules\VenueBookings\Domain\Enums\BookingStatus;
 use Modules\VenueBookings\Domain\ValueObjects\BookingFieldConfig;
+use Modules\VenueBookings\Domain\ValueObjects\TimeRange;
 use Modules\VenueBookings\Filament\Resources\BookingResource\Pages\CreateBooking;
 use Modules\VenueBookings\Filament\Resources\BookingResource\Pages\EditBooking;
 use Modules\VenueBookings\Filament\Resources\BookingResource\Pages\ListBookings;
@@ -206,11 +207,15 @@ final class BookingResource extends BaseResource
                 TextInput::make('start_time')
                     ->label(__('venue-bookings::messages.fields.start_time'))
                     ->required()
+                    ->regex(TimeRange::START)
+                    ->validationMessages(['regex' => __('venue-bookings::messages.panel_refusals.not_an_hour')])
                     ->placeholder('HH:MM'),
 
                 TextInput::make('end_time')
                     ->label(__('venue-bookings::messages.fields.end_time'))
                     ->required()
+                    ->regex(TimeRange::END)
+                    ->validationMessages(['regex' => __('venue-bookings::messages.panel_refusals.not_an_hour')])
                     ->placeholder('HH:MM'),
 
                 // Not stored: EditBooking hands it to the move and drops it

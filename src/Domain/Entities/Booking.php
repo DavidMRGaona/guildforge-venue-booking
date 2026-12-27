@@ -130,11 +130,11 @@ final class Booking
      */
     public static function endOf(string $date, TimeRange $timeRange, DateTimeZone $timezone): DateTimeImmutable
     {
-        $endDate = $timeRange->crossesMidnight()
+        $endDate = $timeRange->endsTheNextDay()
             ? (new DateTimeImmutable($date, new DateTimeZone('UTC')))->modify('+1 day')->format('Y-m-d')
             : $date;
 
-        return new DateTimeImmutable("{$endDate} {$timeRange->endTime}", $timezone);
+        return new DateTimeImmutable("{$endDate} {$timeRange->endOnTheClock()}", $timezone);
     }
 
     /**
@@ -147,11 +147,7 @@ final class Booking
         // Times are wall clock, so UTC only carries them
         $utc = new DateTimeZone('UTC');
         $start = new DateTimeImmutable("{$date} {$range->startTime}", $utc);
-        $end = new DateTimeImmutable("{$date} {$range->endTime}", $utc);
-
-        if ($range->crossesMidnight()) {
-            $end = $end->modify('+1 day');
-        }
+        $end = self::endOf($date, $range, $utc);
 
         return $this->startsAt($utc) < $end && $this->endsAt($utc) > $start;
     }
@@ -199,6 +195,31 @@ final class Booking
     }
 
     /**
+     * A completed booking or a no-show says that something happened, so correcting its day or times cannot take
+     * it ahead of time either (venue-booking#216): the same moments as markCompleted() and markNoShow(). The rest
+     * of it is corrected whenever it was, also one already ahead of time.
+     *
+     * @param  self  $previous  as it was before movedTo()
+     *
+     * @throws BookingNotEndedException
+     * @throws BookingNotStartedException
+     */
+    public function assertNotAheadOfTime(self $previous, DateTimeImmutable $now, DateTimeZone $timezone): void
+    {
+        if (! $this->takesPlaceAtAnotherTimeThan($previous)) {
+            return;
+        }
+
+        if ($this->status === BookingStatus::Completed && $now < $this->endsAt($timezone)) {
+            throw BookingNotEndedException::forSlot($this->date, $this->timeRange->endTime);
+        }
+
+        if ($this->status === BookingStatus::NoShow && ! $this->hasStarted($now, $timezone)) {
+            throw BookingNotStartedException::forSlot($this->date, $this->timeRange->startTime);
+        }
+    }
+
+    /**
      * Whether $other starts at a different moment (date or start time; seconds ignored).
      */
     public function startsAtAnotherTimeThan(self $other): bool
@@ -214,8 +235,13 @@ final class Booking
     {
         // Resource ids are UUIDs, whatever their letter case
         return strtolower($this->resourceId->value) !== strtolower($other->resourceId->value)
-            || $this->startsAtAnotherTimeThan($other)
-            || substr($this->timeRange->endTime, 0, 5) !== substr($other->timeRange->endTime, 0, 5);
+            || $this->takesPlaceAtAnotherTimeThan($other);
+    }
+
+    private function takesPlaceAtAnotherTimeThan(self $other): bool
+    {
+        return $this->startsAtAnotherTimeThan($other)
+            || ! $this->timeRange->endsAtTheSameTimeAs($other->timeRange);
     }
 
     public function belongsTo(string $userId): bool

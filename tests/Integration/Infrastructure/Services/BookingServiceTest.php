@@ -52,6 +52,7 @@ use Modules\VenueBookings\Infrastructure\Services\CacheBookingLock;
 use Modules\VenueBookings\Infrastructure\Services\LockedBookingAccount;
 use Modules\VenueBookings\Infrastructure\Services\SlotAvailabilityService;
 use Modules\VenueBookings\Tests\Support\OpensResourceEveryDay;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Authorization\CreatesUsersWithPermissions;
 use Tests\TestCase;
 
@@ -892,10 +893,154 @@ final class BookingServiceTest extends TestCase
         Event::fake([BookingMoved::class]);
         $bookingId = $this->createConfirmedBookingOf($this->user);
         BookingModel::query()->whereKey($bookingId)->update(['status' => 'completed']);
+        // The day it took place was another one, already over
+        $this->travelTo(CarbonImmutable::create(2026, 3, 20, 9, 0, 0, self::VENUE_TIMEZONE));
 
         $this->service->moveBookingAsStaff(new MoveBookingDTO($bookingId, $this->resource->id, '2026-03-18', '10:00', '12:00'));
 
+        $this->assertScheduled($bookingId, '2026-03-18', '10:00', '12:00');
         Event::assertNotDispatched(BookingMoved::class);
+    }
+
+    /** It counts as something that happened, so it cannot be put ahead of time (venue-booking#216) */
+    public function test_a_completed_booking_only_moves_to_a_time_that_has_ended(): void
+    {
+        $bookingId = $this->finishedBooking('completed');
+        // 12:00 in Madrid, still 11:00 in the Canary Islands
+        $this->travelTo(CarbonImmutable::create(2026, 3, 18, 12, 0, 0, 'Europe/Madrid'));
+        config()->set('modules.settings.venue-bookings.timezone', 'Atlantic/Canary');
+
+        foreach ([['2026-03-19', '10:00', '12:00'], ['2026-03-18', '10:00', '12:00'], ['2026-03-17', '22:00', '11:30'], ['2026-03-17', '22:00', '11:30:00']] as $notEnded) {
+            $this->assertMoveRefused($bookingId, BookingNotEndedException::class, ...$notEnded);
+        }
+
+        $this->service->moveBookingAsStaff(new MoveBookingDTO($bookingId, $this->resource->id, '2026-03-18', '09:00', '11:00'));
+        $this->assertScheduled($bookingId, '2026-03-18', '09:00', '11:00');
+    }
+
+    /** The panel takes the hours as they are written */
+    public function test_the_hours_of_a_completed_booking_count_the_same_without_their_nought(): void
+    {
+        $bookingId = $this->finishedBooking('completed');
+        $this->travelTo(CarbonImmutable::create(2026, 3, 18, 10, 30, 0, self::VENUE_TIMEZONE));
+
+        $this->assertMoveRefused($bookingId, BookingNotEndedException::class, '2026-03-18', '22:00', '2:00');
+
+        $this->service->moveBookingAsStaff(new MoveBookingDTO($bookingId, $this->resource->id, '2026-03-18', '9:00', '10:00'));
+        $this->assertScheduled($bookingId, '2026-03-18', '09:00', '10:00');
+    }
+
+    /** Only the end says otherwise */
+    public function test_a_completed_booking_is_not_lengthened_into_a_time_to_come(): void
+    {
+        $bookingId = $this->finishedBooking('completed');
+        $this->travelTo(CarbonImmutable::create(2026, 3, 16, 12, 30, 0, self::VENUE_TIMEZONE));
+
+        $this->assertMoveRefused($bookingId, BookingNotEndedException::class, '2026-03-16', '10:00', '13:00');
+    }
+
+    public function test_a_no_show_only_moves_to_a_time_that_has_started(): void
+    {
+        $bookingId = $this->finishedBooking('no_show');
+        $this->travelTo(CarbonImmutable::create(2026, 3, 18, 10, 0, 0, self::VENUE_TIMEZONE));
+
+        $this->assertMoveRefused($bookingId, BookingNotStartedException::class, '2026-03-18', '10:01', '12:00');
+
+        // Under way is enough: that is when somebody is marked as a no-show
+        $this->service->moveBookingAsStaff(new MoveBookingDTO($bookingId, $this->resource->id, '2026-03-18', '10:00', '12:00'));
+        $this->assertScheduled($bookingId, '2026-03-18', '10:00', '12:00');
+    }
+
+    #[DataProvider('statusesThatNeverTookPlace')]
+    public function test_the_other_finished_bookings_move_to_any_day(string $status): void
+    {
+        $bookingId = $this->finishedBooking($status);
+
+        $this->service->moveBookingAsStaff(new MoveBookingDTO($bookingId, $this->resource->id, '2026-03-30', '10:00', '12:00'));
+
+        $this->assertScheduled($bookingId, '2026-03-30', '10:00', '12:00');
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function statusesThatNeverTookPlace(): iterable
+    {
+        yield 'cancelled' => ['cancelled'];
+        yield 'rejected' => ['rejected'];
+        yield 'expired' => ['expired'];
+    }
+
+    /** One that was left on a day to come before this rule */
+    #[DataProvider('statusesThatTookPlace')]
+    public function test_a_finished_booking_left_on_a_day_to_come_can_still_be_corrected(string $status): void
+    {
+        $bookingId = $this->finishedBooking($status);
+        $this->travelTo(CarbonImmutable::create(2026, 3, 10, 9, 0, 0, self::VENUE_TIMEZONE));
+        $other = BookableResourceModel::query()->create(['id' => (string) Str::uuid(), 'name' => 'Otra sala', 'slug' => 'otra-sala', 'status' => 'active', 'sort_order' => 1]);
+
+        $this->service->moveBookingAsStaff(new MoveBookingDTO($bookingId, $other->id, '2026-03-16', '10:00:00', '12:00'));
+        $this->assertDatabaseHas('venuebookings_bookings', ['id' => $bookingId, 'resource_id' => $other->id, 'status' => $status]);
+
+        $this->service->moveBookingAsStaff(new MoveBookingDTO($bookingId, $other->id, '2026-03-09', '10:00', '12:00'));
+        $this->assertScheduled($bookingId, '2026-03-09', '10:00', '12:00');
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function statusesThatTookPlace(): iterable
+    {
+        yield 'completed' => ['completed'];
+        yield 'no-show' => ['no_show'];
+    }
+
+    /** The hourly task completes it between reading it and holding it */
+    public function test_a_booking_completed_while_it_is_being_moved_follows_the_rule_too(): void
+    {
+        Event::fake([BookingMoved::class]);
+        $bookingId = $this->createConfirmedBookingOf($this->user);
+        $this->travelTo(CarbonImmutable::create(2026, 3, 17, 9, 0, 0, self::VENUE_TIMEZONE));
+        $completed = false;
+        BookingModel::retrieved(static function (BookingModel $booking) use ($bookingId, &$completed): void {
+            if (! $completed && $booking->id === $bookingId) {
+                $completed = true;
+                BookingModel::query()->whereKey($bookingId)->toBase()->update(['status' => 'completed']);
+            }
+        });
+
+        $this->assertMoveRefused($bookingId, BookingNotEndedException::class, '2026-03-18', '10:00', '12:00', from: '2026-03-16');
+        $this->assertTrue($completed);
+        Event::assertNotDispatched(BookingMoved::class);
+    }
+
+    private function finishedBooking(string $status): string
+    {
+        $bookingId = $this->createConfirmedBookingOf($this->user);
+        BookingModel::query()->whereKey($bookingId)->update(['status' => $status]);
+
+        return $bookingId;
+    }
+
+    /**
+     * @param  class-string<\Throwable>  $refusal
+     */
+    private function assertMoveRefused(string $bookingId, string $refusal, string $date, string $start, string $end, string $from = '2026-03-16'): void
+    {
+        try {
+            $this->service->moveBookingAsStaff(new MoveBookingDTO($bookingId, $this->resource->id, $date, $start, $end));
+            $this->fail("Moved to {$date} {$start}-{$end}.");
+        } catch (BookingNotEndedException|BookingNotStartedException $exception) {
+            $this->assertInstanceOf($refusal, $exception);
+        }
+
+        $this->assertScheduled($bookingId, $from, '10:00', '12:00');
+    }
+
+    private function assertScheduled(string $bookingId, string $date, string $start, string $end): void
+    {
+        $booking = BookingModel::query()->findOrFail($bookingId);
+
+        $this->assertSame(
+            [$date, $start, $end],
+            [$booking->date->format('Y-m-d'), substr($booking->start_time, 0, 5), substr($booking->end_time, 0, 5)],
+        );
     }
 
     public function test_a_move_to_the_same_place_and_time_announces_nothing(): void

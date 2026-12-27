@@ -18,13 +18,14 @@ use Modules\VenueBookings\Infrastructure\Persistence\Eloquent\Models\BookableRes
 use Modules\VenueBookings\Infrastructure\Persistence\Eloquent\Models\BookingModel;
 use Modules\VenueBookings\Infrastructure\Persistence\Eloquent\Models\OperatingScheduleModel;
 use Modules\VenueBookings\Notifications\BookingMovedNotification;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Modules\InteractsWithModulePanel;
 use Tests\Support\Modules\ModuleTestCase;
 
 /**
  * Changing the resource, date or times of a booking in the panel goes through BookingService:
  * an active booking keeps clear of other bookings and fits the schedule, without the settings
- * rules; a finished one is corrected freely.
+ * rules; a finished one is corrected freely, but for a completed one or a no-show ahead of time.
  */
 final class BookingResourceMoveTest extends ModuleTestCase
 {
@@ -204,6 +205,86 @@ final class BookingResourceMoveTest extends ModuleTestCase
             ->assertHasNoFormErrors();
 
         $this->assertSame('2026-02-20', BookingModel::query()->findOrFail($booking)->date->format('Y-m-d'));
+    }
+
+    /** @param  array<string, string>  $schedule */
+    #[DataProvider('schedulesAheadOfTime')]
+    public function test_it_refuses_a_finished_booking_ahead_of_time_and_leaves_it_as_it_was(string $status, array $schedule, string $said): void
+    {
+        $booking = $this->createBookingOf($this->member, '2026-02-20', '10:00', '12:00', $status);
+        $this->actingAs($this->admin);
+        $before = BookingModel::query()->toBase()->find($booking);
+
+        $page = Livewire::test(EditBooking::class, ['record' => $booking])
+            ->fillForm([...$schedule, 'admin_notes' => 'No debe guardarse'])
+            ->call('save')
+            ->assertHasFormErrors(['date']);
+
+        $this->assertSame($said, $page->errors()->first('data.date'));
+        $this->assertEquals($before, BookingModel::query()->toBase()->find($booking));
+    }
+
+    /** @return iterable<string, array{string, array<string, string>, string}> */
+    public static function schedulesAheadOfTime(): iterable
+    {
+        yield 'completed, past midnight without the nought' => ['completed', ['date' => '2026-02-28', 'start_time' => '22:00', 'end_time' => '9:30'], 'Esta reserva está completada: solo puede pasar a un horario que ya haya terminado.'];
+        // 09:00 on 2026-03-01 now
+        yield 'completed, another day' => ['completed', ['date' => '2026-03-16'], 'Esta reserva está completada: solo puede pasar a un horario que ya haya terminado.'];
+        yield 'completed, under way' => ['completed', ['date' => '2026-03-01', 'start_time' => '08:00', 'end_time' => '10:00'], 'Esta reserva está completada: solo puede pasar a un horario que ya haya terminado.'];
+        yield 'a no-show' => ['no_show', ['date' => '2026-03-01', 'start_time' => '10:00', 'end_time' => '12:00'], 'Esta reserva está marcada como no presentada: solo puede pasar a un horario que ya haya empezado.'];
+    }
+
+    public function test_a_completed_booking_moves_to_hours_written_without_their_nought(): void
+    {
+        $booking = $this->createBookingOf($this->member, '2026-02-20', '10:00', '12:00', 'completed');
+        $this->actingAs($this->admin);
+
+        Livewire::test(EditBooking::class, ['record' => $booking])
+            ->fillForm(['date' => '2026-02-28', 'start_time' => '9:00', 'end_time' => '10:00'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $booking = BookingModel::query()->findOrFail($booking);
+        $this->assertSame(['09:00', '10:00'], [substr($booking->start_time, 0, 5), substr($booking->end_time, 0, 5)]);
+    }
+
+    #[DataProvider('notHours')]
+    public function test_what_is_not_an_hour_is_told_on_its_field(string $field, string $written): void
+    {
+        $booking = $this->createBookingOf($this->member, '2026-02-20', '10:00', '12:00', 'completed');
+        $this->actingAs($this->admin);
+        $before = BookingModel::query()->toBase()->find($booking);
+
+        $page = Livewire::test(EditBooking::class, ['record' => $booking])
+            ->fillForm([$field => $written, 'admin_notes' => 'No debe guardarse'])
+            ->call('save')
+            ->assertHasFormErrors([$field]);
+
+        $this->assertSame('Escribe la hora como HH:MM, por ejemplo 09:30.', $page->errors()->first("data.{$field}"));
+        $this->assertEquals($before, BookingModel::query()->toBase()->find($booking));
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function notHours(): iterable
+    {
+        yield 'a word' => ['start_time', 'tarde'];
+        yield 'an hour there is not' => ['end_time', '25:00'];
+        yield 'with a dot' => ['end_time', '13.30'];
+    }
+
+    public function test_the_space_and_notes_of_a_completed_booking_on_a_day_to_come_can_still_be_corrected(): void
+    {
+        $booking = $this->createBookingOf($this->member, '2026-03-16', '10:00', '12:00', 'completed');
+        $other = $this->createResource('other-room');
+        $this->actingAs($this->admin);
+
+        Livewire::test(EditBooking::class, ['record' => $booking])
+            ->fillForm(['resource_id' => $other->id, 'admin_notes' => 'Era en la otra sala'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $booking = BookingModel::query()->findOrFail($booking);
+        $this->assertSame([$other->id, 'Era en la otra sala', '2026-03-16'], [$booking->resource_id, $booking->admin_notes, $booking->date->format('Y-m-d')]);
     }
 
     public function test_editing_other_fields_of_a_booking_under_way_runs_no_check(): void

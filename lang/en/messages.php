@@ -175,6 +175,9 @@ return [
         'minimum_slots_not_met' => 'The time has fewer consecutive slots than the space requires.',
         'maximum_slots_exceeded' => 'The time has more consecutive slots than the space allows.',
         'slot_outside_schedule' => 'The time does not match the slots of the space.',
+        'not_an_hour' => 'Write the time as HH:MM, for example 09:30.',
+        'completed_not_ended' => 'This booking is completed: it can only move to a time that has already ended.',
+        'no_show_not_started' => 'This booking is marked as a no-show: it can only move to a time that has already started.',
         'booking_busy' => 'Another booking is being processed right now. Try again in a few seconds.',
     ],
 
