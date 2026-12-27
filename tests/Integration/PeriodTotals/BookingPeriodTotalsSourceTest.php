@@ -9,14 +9,13 @@ use App\Application\Services\TimezoneServiceInterface;
 use App\Domain\PeriodActivities\ValueObjects\ActivityPeriod;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use DateTimeImmutable;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Modules\VenueBookings\Domain\Enums\BookingStatus;
 use Modules\VenueBookings\Infrastructure\PeriodTotals\BookingPeriodTotalsSource;
 use Modules\VenueBookings\Infrastructure\Persistence\Eloquent\Models\BookingModel;
 use Modules\VenueBookings\Tests\Support\MakesBookings;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Tests\Support\PeriodTotals\PeriodTotalsSourceTestCase;
 use Tests\Support\Time\UsesUtcStorage;
 
@@ -31,6 +30,11 @@ final class BookingPeriodTotalsSourceTest extends PeriodTotalsSourceTestCase
     use UsesUtcStorage;
 
     protected ?string $moduleName = 'venue-bookings';
+
+    private int $queriesAsked = 0;
+
+    /** Which query fails, from 1: none with 0 */
+    private int $failingQuery = 0;
 
     protected function setUp(): void
     {
@@ -227,13 +231,33 @@ final class BookingPeriodTotalsSourceTest extends PeriodTotalsSourceTestCase
         }
     }
 
+    /** One at a time: with all of them failing, a total that hides its failure goes unseen behind the other */
     public function test_what_cannot_be_counted_is_a_failure_and_never_a_zero(): void
     {
-        Schema::drop('venuebookings_bookings');
-
-        $this->expectException(QueryException::class);
+        $this->makeBooking(date: '2026-05-16');
+        DB::connection()->beforeExecuting(function (): void {
+            if (++$this->queriesAsked === $this->failingQuery) {
+                throw new RuntimeException('This query fails.');
+            }
+        });
 
         $this->figuresOf2026();
+        $queries = $this->queriesAsked;
+        $this->assertGreaterThanOrEqual(2, $queries, 'Each total is counted in the database.');
+        $hidden = [];
+
+        foreach (range(1, $queries) as $number) {
+            $this->queriesAsked = 0;
+            $this->failingQuery = $number;
+
+            try {
+                $hidden[$number] = $this->figuresOf2026();
+            } catch (RuntimeException) {
+                // What the core expects: it gives the source as not read
+            }
+        }
+
+        $this->assertSame([], $hidden, 'A query failed and the source gave figures all the same.');
     }
 
     private function bookingAt(string $status, DateTimeImmutable $at): void
