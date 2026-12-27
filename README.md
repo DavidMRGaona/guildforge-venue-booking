@@ -183,7 +183,7 @@ Los dos widgets solo se muestran a quien puede ver el listado de reservas (`book
 | `GET` | `/reservas/mis-reservas` | Mis reservas (auth) |
 | `DELETE` | `/reservas/{booking}` | Cancelar una reserva (auth; propia con `bookings.cancel_own` o cualquiera con `bookings.cancel_any`) |
 
-Quién hizo una reserva solo lo ven el equipo y la propia persona. Ninguna respuesta de la web lleva el id, el nombre ni el correo de quien reservó: cada franja del calendario se titula «Reservado» y trae `is_mine`, que solo es verdadero para quien la hizo. «Mis reservas» y la pestaña del perfil tampoco llevan el id de la cuenta. El nombre de quien reservó solo sale en el detalle (`/reservas/api/bookings/{booking}`) para `bookings.manage`.
+Quién hizo una reserva solo lo ven el equipo y la propia persona. Ninguna respuesta de la web lleva el id, el nombre ni el correo de quien reservó: cada franja del calendario se titula «Reservado» y trae `is_mine`, que solo es verdadero para quien la hizo. «Mis reservas» y la pestaña del perfil tampoco llevan el id de la cuenta. Quien reservó solo sale en el detalle (`/reservas/api/bookings/{booking}`) para `bookings.manage`, y por su nombre público.
 
 El detalle de una reserva (`/reservas/api/bookings/{booking}`) es público, porque el calendario da el id de cada franja, y lo que lleva se decide en el servidor:
 
@@ -192,7 +192,20 @@ El detalle de una reserva (`/reservas/api/bookings/{booking}`) es público, porq
 | Espacio, fecha, hora, estado y campos con visibilidad «Público» | Cualquiera, con o sin sesión; los demás campos siguen su visibilidad. Quien reservó lee siempre su teléfono y sus notas. **Ojo:** un campo como `contact_phone` o `notes` configurado como «Público» sale a los invitados en `field_values`. Los dos nacen en «Solo administradores», y poner el teléfono en «Público» avisa |
 | `game_table_name` y `campaign_name` | Solo si el ajuste `associations.game_tables_visibility` / `campaigns_visibility` lo permite a quien mira (la misma visibilidad que el campo del formulario, con la asociación activada) **y** el módulo de mesas muestra esa mesa o campaña a esa persona, por el contrato de actividad del core. Una mesa o campaña en borrador o privada no se nombra nunca; si el módulo no responde, tampoco. **Necesita game-tables 2.47.0 o posterior**, que es cuando salieron sus fuentes de actividad: con una versión anterior el lector responde «no existe» y los nombres desaparecen para todo el mundo, también para el equipo; con game-tables deshabilitado tampoco salen |
 | `cancellation_reason` (motivo de cancelación o rechazo, texto libre) | Quien reservó y `bookings.manage` |
-| `user_name` y `admin_notes` | Solo `bookings.manage` |
+| `user_name` (el nombre público de quien reservó, nunca el de la cuenta) y `admin_notes` | Solo `bookings.manage` |
+
+### Qué nombre se enseña
+
+El nombre de la cuenta (`users.name`) es solo para el equipo, en el panel y en sus avisos. La web no lo enseña nunca, tampoco a quien gestiona las reservas desde el calendario:
+
+| Dónde | Nombre |
+|-------|--------|
+| Detalle de la reserva en la web (`bookings.manage`) | El público. Sin él, "Participante sin nombre público". Si la cuenta está dada de baja, "Cuenta dada de baja" |
+| Calendario, "Mis reservas", pestaña del perfil y fuente de actividad | Ninguno |
+| Panel y aviso de reserva nueva a quien gestiona las reservas | El de la cuenta |
+| Correos a quien reservó | El de su propia cuenta |
+
+En la web lo decide `BookerName`.
 
 La respuesta nunca lleva `user_id`. `BookingResponseDTO::toArray()` tampoco lleva quién reservó, las notas internas ni el motivo; `toStaffArray()` los añade y solo es para el equipo.
 

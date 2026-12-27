@@ -102,7 +102,7 @@ final class BookerPrivacyTest extends ModuleTestCase
 
         $this->getJson(route('bookings.api.show', $this->booking->id))
             ->assertOk()
-            ->assertJsonPath('user_name', 'Persona Reservante')
+            ->assertJsonPath('user_name', 'Alias Reservante')
             ->assertJsonMissingPath('user_id');
     }
 

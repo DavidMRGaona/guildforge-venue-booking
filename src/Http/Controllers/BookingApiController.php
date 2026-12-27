@@ -18,6 +18,7 @@ use Modules\VenueBookings\Application\Services\ModuleIntegrationServiceInterface
 use Modules\VenueBookings\Domain\Repositories\BookableResourceRepositoryInterface;
 use Modules\VenueBookings\Domain\ValueObjects\BookableResourceId;
 use Modules\VenueBookings\Domain\ValueObjects\BookingFieldConfig;
+use Modules\VenueBookings\Infrastructure\Services\BookerName;
 
 final class BookingApiController extends Controller
 {
@@ -104,7 +105,7 @@ final class BookingApiController extends Controller
 
         /** @var UserModel|null $user */
         $user = $request->user();
-        // Who manages bookings sees who booked and the internal notes, whatever role grants it
+        // Who manages bookings sees who booked, by their public name, and the internal notes, whatever role grants it
         $canManage = $user !== null && $this->authorization->can($user, self::MANAGE_PERMISSION);
         $isBooker = $user !== null && strtolower((string) $user->id) === strtolower($dto->userId);
 
@@ -163,8 +164,7 @@ final class BookingApiController extends Controller
         }
 
         if ($canManage) {
-            $bookingUser = UserModel::find($dto->userId);
-            $data['user_name'] = $bookingUser->name ?? __('venue-bookings::messages.fields.account_gone');
+            $data['user_name'] = BookerName::of(UserModel::find($dto->userId));
             $data['admin_notes'] = $dto->adminNotes;
         }
 

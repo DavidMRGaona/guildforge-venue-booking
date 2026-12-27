@@ -72,6 +72,7 @@ return [
         'user' => 'Usuario',
         'user_help' => 'La persona a cuyo nombre está la reserva puede leer todo lo escrito en ella si pide una copia de sus datos. Si eliges a otra persona, se vacía lo escrito para la anterior. Escribe solo lo que valga para la nueva.',
         'account_gone' => 'Cuenta dada de baja',
+        'no_public_name' => 'Participante sin nombre público',
         'name' => 'Nombre',
         'slug' => 'Slug',
         'description' => 'Descripción',
