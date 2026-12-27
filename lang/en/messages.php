@@ -465,6 +465,13 @@ return [
         'booking_title' => 'Booking of :resource on :date',
     ],
 
+    // The figures of the yearly report (core#1333): fixed names, never made from the data
+    'period_totals' => [
+        'label' => 'Venue usage',
+        'completed_bookings' => 'Completed bookings',
+        'days_used' => 'Days with a completed booking',
+    ],
+
     // Server-rendered page metadata (link previews and search engines)
     'seo' => [
         'calendar_title' => 'Venue bookings',
