@@ -27,8 +27,8 @@ final readonly class BookingCalendarEventDTO
             id: $booking->id->value,
             title: __('venue-bookings::messages.calendar.reserved'),
             start: $booking->date.'T'.$booking->timeRange->startTime,
-            // A range that crosses midnight ends on the next day; times are wall clock, so UTC only picks the date
-            end: $booking->endsAt(new DateTimeZone('UTC'))->format('Y-m-d').'T'.$booking->timeRange->endTime,
+            // A range until midnight or past it ends on the next day; times are wall clock, so UTC only picks the date
+            end: $booking->endsAt(new DateTimeZone('UTC'))->format('Y-m-d').'T'.$booking->timeRange->endOnTheClock(),
             color: $booking->status->calendarCssColor(),
             status: $booking->status->value,
             statusLabel: $booking->status->label(),

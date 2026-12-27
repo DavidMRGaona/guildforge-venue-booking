@@ -65,16 +65,18 @@ final readonly class BookingService implements BookingServiceInterface
 
     public function createBooking(CreateBookingDTO $dto): BookingResponseDTO
     {
+        $timeRange = TimeRange::written($dto->startTime, $dto->endTime);
+
         // The website sends the day whose slots the range was picked from; one past that day's
         // midnight is stored on the day it takes place
         $schedule = $this->scheduleRepository->findByResource(BookableResourceId::fromString($dto->resourceId));
-        $date = $schedule?->startDateOf($dto->date, new TimeRange($dto->startTime, $dto->endTime)) ?? $dto->date;
+        $date = $schedule?->startDateOf($dto->date, $timeRange) ?? $dto->date;
 
         $created = $this->create($dto, $date, applySettingsRules: true);
 
         // Only the website's way of booking: the staff's and the approved events' are not counted
         $this->usage->record(VenueBookingsUsageEvents::BOOKING_CREATED, [
-            'slot_bucket' => $schedule?->slotsCoveredOn($date, new TimeRange($dto->startTime, $dto->endTime)) ?? 1,
+            'slot_bucket' => $schedule?->slotsCoveredOn($date, $timeRange) ?? 1,
             'status' => $created->status->value,
             'linked' => $dto->gameTableId !== null || $dto->campaignId !== null || $dto->tournamentId !== null,
         ]);
@@ -100,7 +102,7 @@ final readonly class BookingService implements BookingServiceInterface
         $id = BookingId::fromString($dto->bookingId);
         $booking = $this->bookingRepository->findOrFail($id);
         $resourceId = BookableResourceId::fromString($dto->resourceId);
-        $timeRange = new TimeRange($dto->startTime, $dto->endTime);
+        $timeRange = TimeRange::written($dto->startTime, $dto->endTime);
 
         // A finished booking takes up no slot: the staff correct its record without the space's checks
         if ($booking->status->isFinal()) {
@@ -162,7 +164,7 @@ final readonly class BookingService implements BookingServiceInterface
         bool $confirmed = false,
         ?string $adminNotes = null,
     ): BookingResponseDTO {
-        $timeRange = new TimeRange($dto->startTime, $dto->endTime);
+        $timeRange = TimeRange::written($dto->startTime, $dto->endTime);
         $resourceId = BookableResourceId::fromString($dto->resourceId);
 
         // Only active resources are offered on the booking page. An unknown one is refused below,

@@ -130,11 +130,11 @@ final class Booking
      */
     public static function endOf(string $date, TimeRange $timeRange, DateTimeZone $timezone): DateTimeImmutable
     {
-        $endDate = $timeRange->crossesMidnight()
+        $endDate = $timeRange->endsTheNextDay()
             ? (new DateTimeImmutable($date, new DateTimeZone('UTC')))->modify('+1 day')->format('Y-m-d')
             : $date;
 
-        return new DateTimeImmutable("{$endDate} {$timeRange->endTime}", $timezone);
+        return new DateTimeImmutable("{$endDate} {$timeRange->endOnTheClock()}", $timezone);
     }
 
     /**
@@ -147,11 +147,7 @@ final class Booking
         // Times are wall clock, so UTC only carries them
         $utc = new DateTimeZone('UTC');
         $start = new DateTimeImmutable("{$date} {$range->startTime}", $utc);
-        $end = new DateTimeImmutable("{$date} {$range->endTime}", $utc);
-
-        if ($range->crossesMidnight()) {
-            $end = $end->modify('+1 day');
-        }
+        $end = self::endOf($date, $range, $utc);
 
         return $this->startsAt($utc) < $end && $this->endsAt($utc) > $start;
     }
@@ -245,7 +241,7 @@ final class Booking
     private function takesPlaceAtAnotherTimeThan(self $other): bool
     {
         return $this->startsAtAnotherTimeThan($other)
-            || substr($this->timeRange->endTime, 0, 5) !== substr($other->timeRange->endTime, 0, 5);
+            || ! $this->timeRange->endsAtTheSameTimeAs($other->timeRange);
     }
 
     public function belongsTo(string $userId): bool

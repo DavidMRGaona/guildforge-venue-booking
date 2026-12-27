@@ -207,14 +207,14 @@ final class BookingResource extends BaseResource
                 TextInput::make('start_time')
                     ->label(__('venue-bookings::messages.fields.start_time'))
                     ->required()
-                    ->regex(TimeRange::HOUR)
+                    ->regex(TimeRange::START)
                     ->validationMessages(['regex' => __('venue-bookings::messages.panel_refusals.not_an_hour')])
                     ->placeholder('HH:MM'),
 
                 TextInput::make('end_time')
                     ->label(__('venue-bookings::messages.fields.end_time'))
                     ->required()
-                    ->regex(TimeRange::HOUR)
+                    ->regex(TimeRange::END)
                     ->validationMessages(['regex' => __('venue-bookings::messages.panel_refusals.not_an_hour')])
                     ->placeholder('HH:MM'),
 

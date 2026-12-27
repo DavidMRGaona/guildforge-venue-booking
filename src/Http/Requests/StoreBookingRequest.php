@@ -34,7 +34,8 @@ final class StoreBookingRequest extends FormRequest
             // bail: a malformed date stops at date_format and never reaches the comparison
             'date' => ['bail', 'required', 'date_format:Y-m-d', 'after_or_equal:'.$venueToday],
             'start_time' => ['required', 'date_format:H:i'],
-            'end_time' => ['required', 'date_format:H:i'],
+            // PHP reads 24:00 as another day's 00:00, and a space may be open until then
+            'end_time' => ['required', $this->input('end_time') === '24:00' ? 'string' : 'date_format:H:i'],
             // The game table and campaign come inside field_values, checked against the ones
             // offered to the user; an id sent anywhere else is not read
             'field_values' => ['nullable', 'array'],

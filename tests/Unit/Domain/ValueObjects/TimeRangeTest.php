@@ -50,12 +50,38 @@ final class TimeRangeTest extends TestCase
         yield 'only one with seconds' => ['10:00:00', '9:00', true];
     }
 
+    /** Stored bookings and schedules: reading them never fails for an hour */
+    public function test_an_hour_that_cannot_be_read_is_kept_as_it_is(): void
+    {
+        $range = new TimeRange('tarde', '25:00');
+
+        $this->assertSame(['tarde', '25:00'], [$range->startTime, $range->endTime]);
+        $this->assertSame(['09:00', '14:30'], array_values((new TimeRange('9.00', '14.30'))->toArray()));
+    }
+
+    /** As an end, 24:00 is the midnight of 00:00, but a whole day does not end where it starts */
+    public function test_midnight_may_be_written_as_24_00_at_the_end(): void
+    {
+        $late = TimeRange::written('18:00', '24:00:00');
+        $clock = TimeRange::written('18:00', '00:00');
+
+        $this->assertSame('24:00', $late->endTime);
+        $this->assertSame([false, true], [$late->crossesMidnight(), $late->endsTheNextDay()]);
+        $this->assertSame([true, true], [$clock->crossesMidnight(), $clock->endsTheNextDay()]);
+        $this->assertTrue($late->endsAtTheSameTimeAs($clock));
+        $this->assertFalse($late->endsAtTheSameTimeAs(new TimeRange('18:00', '23:00')));
+        $this->assertSame([360, 360, 1440], [$late->durationMinutes(), $clock->durationMinutes(), (new TimeRange('00:00', '24:00'))->durationMinutes()]);
+
+        $this->expectException(InvalidArgumentException::class);
+        TimeRange::written('24:00', '10:00');
+    }
+
     #[DataProvider('notHours')]
-    public function test_what_is_not_an_hour_makes_no_range(string $written): void
+    public function test_what_is_not_an_hour_is_refused_when_somebody_writes_it(string $written): void
     {
         $this->expectException(InvalidArgumentException::class);
 
-        new TimeRange('08:00', $written);
+        TimeRange::written('08:00', $written);
     }
 
     /** @return iterable<string, array{string}> */

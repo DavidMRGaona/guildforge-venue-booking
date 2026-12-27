@@ -187,11 +187,11 @@ final class OperatingSchedule
     {
         $slots = $this->generateSlotsForDate($date);
         $start = $this->toMinutes($range->startTime);
-        $end = $this->toMinutes($range->endTime);
+        $end = $this->endMinute($range->endTime);
 
         if ($this->schedulingMode === SchedulingMode::TimeBlocks) {
             foreach ($slots as $block) {
-                if ($this->toMinutes($block->startTime) === $start && $this->toMinutes($block->endTime) === $end) {
+                if ($this->toMinutes($block->startTime) === $start && $this->endMinute($block->endTime) === $end) {
                     return ['count' => 1, 'startsNextDay' => false];
                 }
             }
@@ -215,7 +215,7 @@ final class OperatingSchedule
 
             $count++;
 
-            if ($this->toMinutes($slot->endTime) === $end) {
+            if ($this->endMinute($slot->endTime) === $end) {
                 return ['count' => $count, 'startsNextDay' => $startsNextDay];
             }
         }
@@ -272,6 +272,16 @@ final class OperatingSchedule
         $parts = explode(':', $time);
 
         return (int) $parts[0] * 60 + (int) ($parts[1] ?? 0);
+    }
+
+    /**
+     * The minute of the day something ends at: "24:00" and "00:00" are the same midnight.
+     */
+    private function endMinute(string $time): int
+    {
+        $minute = $this->toMinutes($time);
+
+        return $minute === self::MINUTES_PER_DAY ? 0 : $minute;
     }
 
     /**
