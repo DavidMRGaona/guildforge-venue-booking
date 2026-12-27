@@ -98,7 +98,7 @@ final class SavingScheduleAndStatusTogetherTest extends ModuleTestCase
             ->assertHasNoFormErrors();
 
         $this->assertSame(['2026-03-06', $status], $this->dayAndStatus());
-        $this->assertSame('Vinieron el viernes', $this->stored()->admin_notes);
+        $this->assertSame('Vinieron el viernes', BookingModel::query()->findOrFail($this->booking)->admin_notes);
         // A correction of the record, as in two steps
         Notification::assertNothingSent();
     }
