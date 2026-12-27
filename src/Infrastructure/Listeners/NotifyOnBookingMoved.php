@@ -31,7 +31,8 @@ final readonly class NotifyOnBookingMoved
 
         $booking = $this->bookingRepository->find(BookingId::fromString($event->bookingId));
 
-        if (! $booking instanceof Booking || ! $booking->status->isActive()) {
+        // One cancelled in the same save is told too: the cancellation then speaks of the new times
+        if (! $booking instanceof Booking) {
             return;
         }
 
@@ -41,7 +42,8 @@ final readonly class NotifyOnBookingMoved
             return;
         }
 
-        $user = UserModel::find($booking->userId);
+        // Whoever had it when it was moved: handed over in the same save, it is somebody else's by now
+        $user = UserModel::find($event->userId);
 
         if ($user === null) {
             return;

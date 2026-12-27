@@ -14,6 +14,7 @@ use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Carbon\CarbonImmutable;
 use Closure;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
@@ -162,6 +163,23 @@ final class ErasureRaceTest extends ModuleTestCase
 
         $this->expectException(AccountUnavailableException::class);
         $this->onSecond($hand);
+    }
+
+    /** As an erasure takes them, so neither waits for the other half way (venue-booking#218) */
+    public function test_moving_a_booking_and_handing_it_over_holds_the_account_first(): void
+    {
+        $booking = $this->makeBooking('confirmed', UserModel::factory()->create(), '2026-11-20');
+        $held = [];
+        DB::listen(static function (QueryExecuted $query) use (&$held): void {
+            if (preg_match('/from "(users|venuebookings_\w+|\w*bookings)".* for (?:no key )?update/', $query->sql, $match) === 1) {
+                $held[] = $match[1];
+            }
+        });
+
+        $this->app->make(BookingServiceInterface::class)
+            ->moveBookingAsStaff(new MoveBookingDTO($booking->id, $this->room->id, '2026-11-21', '18:00', '20:00', handedTo: $this->user->id));
+
+        $this->assertSame(['users', $booking->getTable()], $held);
     }
 
     public function test_approving_a_proposal_waits_for_the_erasure_and_no_longer_finds_it(): void

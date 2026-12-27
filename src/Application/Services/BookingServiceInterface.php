@@ -86,8 +86,10 @@ interface BookingServiceInterface
      * others that have started (venue timezone). An active one is refused onto an inactive
      * resource, when its start changes to a moment already past, when the range does not fit the
      * resource's slots, or when it overlaps another active booking; the settings rules do not apply.
+     * Inside the caller's transaction the slot stays locked until it ends, and nobody is told before.
      *
      * @throws BookingNotFoundException
+     * @throws AccountUnavailableException
      * @throws BookableResourceUnavailableException
      * @throws BookingAlreadyStartedException
      * @throws SlotOutsideScheduleException
@@ -123,9 +125,21 @@ interface BookingServiceInterface
 
     public function rejectBooking(string $bookingId, ?string $reason = null): BookingResponseDTO;
 
-    public function markCompleted(string $bookingId): BookingResponseDTO;
+    /**
+     * @param  MoveBookingDTO|null  $correction  where and when it really was, when the staff correct it at once
+     *                                           (venue-booking#218): like that of a finished booking, without the
+     *                                           space's checks nor telling anybody. It has to have ended there
+     *
+     * @throws BookingNotEndedException
+     */
+    public function markCompleted(string $bookingId, ?MoveBookingDTO $correction = null): BookingResponseDTO;
 
-    public function markNoShow(string $bookingId): BookingResponseDTO;
+    /**
+     * @param  MoveBookingDTO|null  $correction  as in markCompleted(). It has to have started there
+     *
+     * @throws BookingNotStartedException
+     */
+    public function markNoShow(string $bookingId, ?MoveBookingDTO $correction = null): BookingResponseDTO;
 
     /**
      * Expire a pending booking that has ended, read in the venue timezone. Nobody is mailed.

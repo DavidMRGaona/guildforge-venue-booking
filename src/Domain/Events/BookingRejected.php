@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\VenueBookings\Domain\Events;
 
+use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
-final readonly class BookingRejected
+final readonly class BookingRejected implements ShouldDispatchAfterCommit
 {
     use Dispatchable;
     use SerializesModels;
