@@ -109,7 +109,7 @@ final class BookingDetailsForManagersTest extends ModuleTestCase
         return BookingModel::create([
             'id' => (string) Str::uuid(),
             'resource_id' => $this->room->id,
-            'user_id' => UserModel::factory()->create(['name' => 'John'])->id,
+            'user_id' => UserModel::factory()->create(['name' => 'John Smith', 'display_name' => 'John'])->id,
             'date' => now()->addWeek()->toDateString(),
             'start_time' => '10:00',
             'end_time' => '12:00',

@@ -76,6 +76,7 @@ return [
         'user' => 'User',
         'user_help' => 'Whoever has the booking can read everything written in it if they ask for a copy of their data. Choosing somebody else empties what was written for the previous person. Write only what holds for the new one.',
         'account_gone' => 'Account closed',
+        'no_public_name' => 'Participant without a public name',
         'name' => 'Name',
         'slug' => 'Slug',
         'description' => 'Description',
