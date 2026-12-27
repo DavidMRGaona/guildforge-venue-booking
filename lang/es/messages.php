@@ -461,6 +461,13 @@ return [
         'booking_title' => 'Reserva de :resource el :date',
     ],
 
+    // The figures of the yearly report (core#1333): fixed names, never made from the data
+    'period_totals' => [
+        'label' => 'Uso del local',
+        'completed_bookings' => 'Reservas completadas',
+        'days_used' => 'Días con alguna reserva completada',
+    ],
+
     // Server-rendered page metadata (link previews and search engines)
     'seo' => [
         'calendar_title' => 'Reservas del local',

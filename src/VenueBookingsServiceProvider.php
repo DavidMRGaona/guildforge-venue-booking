@@ -18,6 +18,7 @@ use App\Application\Modules\DTOs\NavigationItemDTO;
 use App\Application\Modules\DTOs\PagePrefixDTO;
 use App\Application\Modules\DTOs\PermissionDTO;
 use App\Application\Modules\DTOs\SlotRegistrationDTO;
+use App\Application\PeriodTotals\Contracts\PeriodTotalsSourceInterface;
 use App\Application\PersonalData\Contracts\PersonalDataSourceInterface;
 use App\Application\Proposals\Contracts\EventProposalRequestInterface;
 use App\Filament\Support\PanelNavigationGroup;
@@ -66,6 +67,7 @@ use Modules\VenueBookings\Infrastructure\Listeners\NotifyOnBookingCreated;
 use Modules\VenueBookings\Infrastructure\Listeners\NotifyOnBookingMoved;
 use Modules\VenueBookings\Infrastructure\Listeners\NotifyOnBookingRejected;
 use Modules\VenueBookings\Infrastructure\Mail\BookingMailSubjectTitleSource;
+use Modules\VenueBookings\Infrastructure\PeriodTotals\BookingPeriodTotalsSource;
 use Modules\VenueBookings\Infrastructure\Persistence\Eloquent\Models\BookableResourceModel;
 use Modules\VenueBookings\Infrastructure\Persistence\Eloquent\Models\BookingModel;
 use Modules\VenueBookings\Infrastructure\Persistence\Eloquent\Repositories\EloquentBookableResourceRepository;
@@ -219,6 +221,17 @@ final class VenueBookingsServiceProvider extends ModuleServiceProvider
     public function registerActivitySources(): array
     {
         return [BookingActivitySource::class];
+    }
+
+    /**
+     * How much the venue was used in a period, only as figures, for the yearly report (core >= 3.131,
+     * core#1333).
+     *
+     * @return array<class-string<PeriodTotalsSourceInterface>>
+     */
+    public function registerPeriodTotalsSources(): array
+    {
+        return [BookingPeriodTotalsSource::class];
     }
 
     /**

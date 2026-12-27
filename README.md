@@ -18,13 +18,14 @@ Sistema de reservas del local para gestionar espacios y horarios, con calendario
 - **Notificaciones por email**: creación, confirmación, cancelación, rechazo, cambio de espacio, fecha u horario desde el panel y recordatorio antes del inicio. Los mismos avisos salen en la campana de la web (centro de avisos del core): a quien reservó, con enlace a «Mis reservas», y a quien gestiona, un solo aviso agrupado de reservas nuevas mientras no se lea, con enlace a la reserva en el panel; se comprueba al entregarlos, y desaparecen si se borra la reserva. Los correos a quien reservó se pueden adaptar desde **Contenido de los correos** del core (claves `venue-bookings.booking_received`, `booking_confirmed`, `booking_moved` y `booking_reminder`, con botón principal y botones extra; `booking_rejected` y `booking_cancelled`, solo texto): asunto, texto general y despedida; el saludo y las líneas con datos no cambian
 - **Datos personales**: las reservas de una persona se exportan y se borran con el contrato del core (ver [Datos personales](#datos-personales))
 - **Fuente de actividad**: cada reserva completada se ofrece, con quien reservó, al contrato de actividad del core (lo lee el módulo de logros), solo para contar (ver [Actividad para los logros](#actividad-para-los-logros))
+- **Totales para informes**: cuántas reservas se completaron en un periodo y en cuántos días distintos, solo como cifras, con el contrato de totales del core (ver [Totales para informes](#totales-para-informes))
 - **Panel de administración**: espacios, reservas, configuración y dos widgets para el escritorio
 - **Ayuda**: guías del sitio y del panel en la base de conocimiento, con el botón «?» en sus páginas
 - **Zonas horarias**: los instantes (confirmación, cancelación, recordatorio) se guardan en la zona de almacenamiento del sitio (UTC cuando el sitio lo usa) y se muestran en su zona de visualización (por defecto Europe/Madrid). El día, la hora de inicio y la de fin de cada reserva son la hora del local y no se convierten; la zona del local es el ajuste *Zona horaria* o, si está vacío, la de visualización del sitio
 
 ## Requisitos
 
-- GuildForge core `^3.128.0` (textos de los módulos en la política de privacidad; antes, contrato de datos personales; antes, líneas de los correos con nombres, espacios y motivos como texto, `LiteralMailLine`; antes, correos editables desde el panel; antes, eventos y filtros de uso para la analítica del sitio; antes, registros enlazables con lo que organiza cada persona, para las mesas y campañas de una reserva; antes, contrato de actividad para los logros; ajustes del módulo solo en su página del clúster «Configuración»; peticiones de módulos en las propuestas de evento; centro de avisos con `forgetActor()` al anonimizar; base de conocimiento con guías y botones con parámetros; almacenamiento de fechas en UTC y zona horaria de visualización; avisos solo a cargos activos)
+- GuildForge core `^3.131.0` (totales de un periodo para informes; antes, textos de los módulos en la política de privacidad; antes, contrato de datos personales; antes, líneas de los correos con nombres, espacios y motivos como texto, `LiteralMailLine`; antes, correos editables desde el panel; antes, eventos y filtros de uso para la analítica del sitio; antes, registros enlazables con lo que organiza cada persona, para las mesas y campañas de una reserva; antes, contrato de actividad para los logros; ajustes del módulo solo en su página del clúster «Configuración»; peticiones de módulos en las propuestas de evento; centro de avisos con `forgetActor()` al anonimizar; base de conocimiento con guías y botones con parámetros; almacenamiento de fechas en UTC y zona horaria de visualización; avisos solo a cargos activos)
 - PHP >= 8.5, Laravel >= 13, Filament 5
 
 El core rechaza el módulo si no se cumplen (`module.json` → `requires`).
@@ -293,6 +294,23 @@ Cada cambio que toca los hechos de una reserva se publica con `ActivityRecorded`
 
 No hay anunciador diario: nada pasa a completada solo por el paso del tiempo, es la tarea horaria la que escribe el estado y esa escritura es la que se avisa.
 
+## Totales para informes
+
+El módulo registra el origen `venue-bookings.usage` ("Uso del local") en el contrato de totales del core (core#1333, `registerPeriodTotalsSources()`, contrato en `docs/modules/period-totals.md` del core). Lo lee, por ejemplo, la memoria de actividades, sin depender de este módulo.
+
+| Total | Qué cuenta |
+|-------|------------|
+| `completed_bookings` ("Reservas completadas") | Las reservas en estado **Completada** cuyo día está en el periodo |
+| `days_used` ("Días con alguna reserva completada") | Los días distintos con al menos una de esas reservas. Un día con tres reservas, o con reservas de dos espacios, es un día |
+
+- **Cuenta** cada reserva completada, sea de quien sea: también las de cuentas desactivadas o anonimizadas. Qué es una reserva completada lo decide `CompletedBookings`, igual que para los logros.
+- **No cuenta** las pendientes, confirmadas, canceladas, rechazadas, caducadas ni no presentadas. Con el completado automático desactivado, una confirmada ya pasada no suma hasta que el personal la complete.
+- **El día** es el que lleva escrito la reserva (`date`), en la zona del local, y no se convierte. Se compara con los días en que empieza y termina el periodo, nunca con instantes. Una reserva que cruza la medianoche cuenta una vez, en el día en que empieza.
+- **Solo salen cifras.** El tipo, las claves y los nombres están escritos en el código y en `lang/`. Nunca llevan el nombre de un espacio, de una persona ni una fecha. El tipo y las claves no cambian nunca, porque quien los lee los guarda.
+- **Un fallo no es un 0.** Si no se puede contar, la excepción sube y el core da el origen por no leído.
+
+**La cifra de un periodo antiguo puede bajar.** El módulo no borra reservas por antigüedad ni al anonimizar una cuenta, pero solo cuenta las que siguen en la base de datos. Dejan de contar las que el personal borra desde el panel, las de un espacio borrado y las de una cuenta borrada del todo de la base de datos (no la desactivada ni la anonimizada), que se van con ella. También puede cambiar, en cualquier sentido, si el personal corrige el día de una reserva completada (su estado ya no se cambia) o si completa tarde una antigua.
+
 ## Analítica de uso
 
 El módulo cuenta qué se usa de verdad en la analítica de uso del core (eventos de uso declarados con `registerUsageEvents()` y filtros con `registerUsageFilters()`, core ≥ 3.105). No sale nada de quién reserva, qué espacio ni por qué: solo valores cerrados, tramos y sí o no. Lo que se hace desde el panel ya lo cuentan los eventos automáticos `panel.*` del core, así que aquí no se repite.
@@ -397,6 +415,7 @@ src/modules/venue-bookings/
 │   ├── Infrastructure/
 │   │   ├── Activity/          # Fuente de actividad de los logros y su publicación de cambios
 │   │   ├── Mail/              # Título actual de las reservas silenciadas
+│   │   ├── PeriodTotals/      # Totales de un periodo para informes
 │   │   ├── Listeners/         # Listeners de eventos (notificaciones)
 │   │   ├── Persistence/       # Modelos y repositorios Eloquent
 │   │   └── Services/          # Implementaciones de servicios
