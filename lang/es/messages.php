@@ -171,6 +171,8 @@ return [
         'minimum_slots_not_met' => 'La franja tiene menos turnos consecutivos de los que exige el espacio.',
         'maximum_slots_exceeded' => 'La franja tiene más turnos consecutivos de los que permite el espacio.',
         'slot_outside_schedule' => 'La franja no coincide con los turnos del espacio.',
+        'completed_not_ended' => 'Esta reserva está completada: solo puede pasar a un horario que ya haya terminado.',
+        'no_show_not_started' => 'Esta reserva está marcada como no presentada: solo puede pasar a un horario que ya haya empezado.',
         'booking_busy' => 'Ahora mismo se está procesando otra reserva. Inténtalo de nuevo en unos segundos.',
     ],
 

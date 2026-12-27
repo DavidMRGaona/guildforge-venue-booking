@@ -13,6 +13,8 @@ use Modules\VenueBookings\Domain\Exceptions\AccountUnavailableException;
 use Modules\VenueBookings\Domain\Exceptions\BookableResourceUnavailableException;
 use Modules\VenueBookings\Domain\Exceptions\BookingAlreadyStartedException;
 use Modules\VenueBookings\Domain\Exceptions\BookingBusyException;
+use Modules\VenueBookings\Domain\Exceptions\BookingNotEndedException;
+use Modules\VenueBookings\Domain\Exceptions\BookingNotStartedException;
 use Modules\VenueBookings\Domain\Exceptions\MaximumSlotsExceededException;
 use Modules\VenueBookings\Domain\Exceptions\MinimumSlotsNotMetException;
 use Modules\VenueBookings\Domain\Exceptions\SlotOutsideScheduleException;
@@ -36,6 +38,9 @@ trait ShowsBookingRefusals
             // A range whose start and end are equal is not made of slots either
             $exception instanceof SlotOutsideScheduleException,
             $exception instanceof InvalidArgumentException => ['start_time', 'slot_outside_schedule'],
+            // Only a completed booking or a no-show whose times are corrected
+            $exception instanceof BookingNotEndedException => ['date', 'completed_not_ended'],
+            $exception instanceof BookingNotStartedException => ['date', 'no_show_not_started'],
             $exception instanceof BookingBusyException => [null, 'booking_busy'],
             default => throw $exception,
         };

@@ -35,6 +35,8 @@ use Modules\VenueBookings\Domain\Exceptions\BookableResourceUnavailableException
 use Modules\VenueBookings\Domain\Exceptions\BookingAlreadyStartedException;
 use Modules\VenueBookings\Domain\Exceptions\BookingCancellationNotAllowedException;
 use Modules\VenueBookings\Domain\Exceptions\BookingNotCancellableException;
+use Modules\VenueBookings\Domain\Exceptions\BookingNotEndedException;
+use Modules\VenueBookings\Domain\Exceptions\BookingNotStartedException;
 use Modules\VenueBookings\Domain\Exceptions\SlotOutsideScheduleException;
 use Modules\VenueBookings\Domain\Exceptions\SlotUnavailableException;
 use Modules\VenueBookings\Domain\Repositories\BookableResourceRepositoryInterface;
@@ -100,9 +102,9 @@ final readonly class BookingService implements BookingServiceInterface
         $resourceId = BookableResourceId::fromString($dto->resourceId);
         $timeRange = new TimeRange($dto->startTime, $dto->endTime);
 
-        // A finished booking takes up no slot: the staff correct its record freely
+        // A finished booking takes up no slot: the staff correct its record without the space's checks
         if ($booking->status->isFinal()) {
-            [, $moved] = $this->change($id, static fn (Booking $current): Booking => $current->movedTo($resourceId, $dto->date, $timeRange));
+            [, $moved] = $this->change($id, fn (Booking $current): Booking => $this->corrected($current, $current->movedTo($resourceId, $dto->date, $timeRange)));
 
             return BookingResponseDTO::fromEntity($moved);
         }
@@ -120,7 +122,7 @@ final readonly class BookingService implements BookingServiceInterface
 
             // Finished while this waited (cancelled with its account, say): it takes up no slot
             if ($current->status->isFinal()) {
-                return $moved;
+                return $this->corrected($current, $moved);
             }
 
             // A booking keeping its start may be lengthened or change room while under way
@@ -444,6 +446,20 @@ final readonly class BookingService implements BookingServiceInterface
         }
 
         $schedule->assertFits($date, $timeRange);
+    }
+
+    /**
+     * A finished booking, held, with its new space and times: never one that happened ahead of time.
+     *
+     * @throws BookingNotEndedException
+     * @throws BookingNotStartedException
+     */
+    private function corrected(Booking $current, Booking $moved): Booking
+    {
+        $timezone = $this->settingsReader->getDateTimeZone();
+        $moved->assertNotAheadOfTime($current, CarbonImmutable::now($timezone), $timezone);
+
+        return $moved;
     }
 
     /**
