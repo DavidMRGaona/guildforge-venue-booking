@@ -910,12 +910,33 @@ final class BookingServiceTest extends TestCase
         $this->travelTo(CarbonImmutable::create(2026, 3, 18, 12, 0, 0, 'Europe/Madrid'));
         config()->set('modules.settings.venue-bookings.timezone', 'Atlantic/Canary');
 
-        foreach ([['2026-03-19', '10:00', '12:00'], ['2026-03-18', '10:00', '12:00'], ['2026-03-17', '22:00', '11:30']] as $notEnded) {
+        foreach ([['2026-03-19', '10:00', '12:00'], ['2026-03-18', '10:00', '12:00'], ['2026-03-17', '22:00', '11:30'], ['2026-03-17', '22:00', '11:30:00']] as $notEnded) {
             $this->assertMoveRefused($bookingId, BookingNotEndedException::class, ...$notEnded);
         }
 
         $this->service->moveBookingAsStaff(new MoveBookingDTO($bookingId, $this->resource->id, '2026-03-18', '09:00', '11:00'));
         $this->assertScheduled($bookingId, '2026-03-18', '09:00', '11:00');
+    }
+
+    /** The panel takes the hours as they are written */
+    public function test_the_hours_of_a_completed_booking_count_the_same_without_their_nought(): void
+    {
+        $bookingId = $this->finishedBooking('completed');
+        $this->travelTo(CarbonImmutable::create(2026, 3, 18, 10, 30, 0, self::VENUE_TIMEZONE));
+
+        $this->assertMoveRefused($bookingId, BookingNotEndedException::class, '2026-03-18', '22:00', '2:00');
+
+        $this->service->moveBookingAsStaff(new MoveBookingDTO($bookingId, $this->resource->id, '2026-03-18', '9:00', '10:00'));
+        $this->assertScheduled($bookingId, '2026-03-18', '09:00', '10:00');
+    }
+
+    /** Only the end says otherwise */
+    public function test_a_completed_booking_is_not_lengthened_into_a_time_to_come(): void
+    {
+        $bookingId = $this->finishedBooking('completed');
+        $this->travelTo(CarbonImmutable::create(2026, 3, 16, 12, 30, 0, self::VENUE_TIMEZONE));
+
+        $this->assertMoveRefused($bookingId, BookingNotEndedException::class, '2026-03-16', '10:00', '13:00');
     }
 
     public function test_a_no_show_only_moves_to_a_time_that_has_started(): void

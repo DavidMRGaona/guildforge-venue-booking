@@ -127,13 +127,13 @@ final readonly class BookingService implements BookingServiceInterface
 
             // A booking keeping its start may be lengthened or change room while under way
             if ($moved->startsAtAnotherTimeThan($current) && $this->hasStarted($moved)) {
-                throw BookingAlreadyStartedException::forSlot($dto->date, $dto->startTime);
+                throw BookingAlreadyStartedException::forSlot($dto->date, $timeRange->startTime);
             }
 
             $this->assertFitsSchedule($resourceId, $dto->date, $timeRange);
 
             if ($this->bookingRepository->hasOverlappingBooking($resourceId, $dto->date, $timeRange, $current->id)) {
-                throw SlotUnavailableException::forTimeRange($dto->date, $dto->startTime, $dto->endTime);
+                throw SlotUnavailableException::forTimeRange($dto->date, $timeRange->startTime, $timeRange->endTime);
             }
 
             return $moved;
@@ -210,19 +210,19 @@ final readonly class BookingService implements BookingServiceInterface
 
             // Whoever asks, a slot that has already started cannot be booked
             if ($this->hasStarted($booking)) {
-                throw BookingAlreadyStartedException::forSlot($date, $dto->startTime);
+                throw BookingAlreadyStartedException::forSlot($date, $timeRange->startTime);
             }
 
             // The rules of the settings share the space among members booking on the website,
             // administrators included; staff booking in the panel make the exception on purpose
             if ($applySettingsRules) {
-                $this->rules->assertCanBook($dto->userId, $date, $dto->startTime);
+                $this->rules->assertCanBook($dto->userId, $date, $timeRange->startTime);
             }
 
             $this->assertFitsSchedule($resourceId, $date, $timeRange);
 
             if (! $this->slotAvailabilityService->isSlotAvailable($dto->resourceId, $date, $timeRange)) {
-                throw SlotUnavailableException::forTimeRange($date, $dto->startTime, $dto->endTime);
+                throw SlotUnavailableException::forTimeRange($date, $timeRange->startTime, $timeRange->endTime);
             }
 
             $this->bookingRepository->save($booking);

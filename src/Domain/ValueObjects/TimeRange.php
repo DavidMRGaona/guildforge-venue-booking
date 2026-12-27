@@ -6,15 +6,36 @@ namespace Modules\VenueBookings\Domain\ValueObjects;
 
 use InvalidArgumentException;
 
+/**
+ * The hours are kept as `HH:MM`, however they come (`9:00` from the panel, `09:00:00` from the database):
+ * everything here, and whoever reads them, compares them as text.
+ */
 final readonly class TimeRange
 {
-    public function __construct(
-        public string $startTime,
-        public string $endTime,
-    ) {
-        if ($startTime === $endTime) {
-            throw new InvalidArgumentException("Start time and end time cannot be equal ({$startTime}).");
+    /** An hour as somebody may write it, for the panel to check it on its field */
+    public const string HOUR = '/^\s*([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?\s*$/D';
+
+    public string $startTime;
+
+    public string $endTime;
+
+    public function __construct(string $startTime, string $endTime)
+    {
+        $this->startTime = $this->hour($startTime);
+        $this->endTime = $this->hour($endTime);
+
+        if ($this->startTime === $this->endTime) {
+            throw new InvalidArgumentException("Start time and end time cannot be equal ({$this->startTime}).");
         }
+    }
+
+    private function hour(string $written): string
+    {
+        if (preg_match(self::HOUR, $written, $parts) !== 1) {
+            throw new InvalidArgumentException('A time is not an hour of the day.');
+        }
+
+        return str_pad($parts[1], 2, '0', STR_PAD_LEFT).':'.$parts[2];
     }
 
     public function crossesMidnight(): bool

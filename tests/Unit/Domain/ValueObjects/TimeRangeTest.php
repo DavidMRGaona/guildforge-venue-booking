@@ -6,6 +6,7 @@ namespace Modules\VenueBookings\Tests\Unit\Domain\ValueObjects;
 
 use InvalidArgumentException;
 use Modules\VenueBookings\Domain\ValueObjects\TimeRange;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 final class TimeRangeTest extends TestCase
@@ -25,6 +26,44 @@ final class TimeRangeTest extends TestCase
         $this->assertEquals('22:00', $timeRange->startTime);
         $this->assertEquals('02:00', $timeRange->endTime);
         $this->assertTrue($timeRange->crossesMidnight());
+    }
+
+    /** Compared as text, an hour without its nought comes after every other (venue-booking#216) */
+    #[DataProvider('hoursAsWritten')]
+    public function test_it_writes_every_hour_the_same_way(string $start, string $end, bool $crosses): void
+    {
+        $timeRange = new TimeRange($start, $end);
+
+        $this->assertMatchesRegularExpression('/^\d{2}:\d{2}$/', $timeRange->startTime);
+        $this->assertMatchesRegularExpression('/^\d{2}:\d{2}$/', $timeRange->endTime);
+        $this->assertSame($crosses, $timeRange->crossesMidnight());
+    }
+
+    /** @return iterable<string, array{string, string, bool}> */
+    public static function hoursAsWritten(): iterable
+    {
+        yield 'the end the next day' => ['22:00', '2:00', true];
+        yield 'the start' => ['9:00', '10:00', false];
+        yield 'both' => ['8:30', '9:00', false];
+        yield 'spaces' => [' 9:00 ', '10:00', false];
+        yield 'seconds, as the database gives them' => ['09:00:00', '10:00', false];
+        yield 'only one with seconds' => ['10:00:00', '9:00', true];
+    }
+
+    #[DataProvider('notHours')]
+    public function test_what_is_not_an_hour_makes_no_range(string $written): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new TimeRange('08:00', $written);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function notHours(): iterable
+    {
+        foreach (['', '10', '25:00', '10:60', '10.30', '10:3', 'tarde', '10:00 pm', '8:00', '08:00:00'] as $written) {
+            yield "«{$written}»" => [$written];
+        }
     }
 
     public function test_it_does_not_cross_midnight_for_normal_range(): void
