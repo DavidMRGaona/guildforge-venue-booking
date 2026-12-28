@@ -106,7 +106,7 @@ final readonly class BookingService implements BookingServiceInterface
 
         // A finished booking takes up no slot: the staff correct its record without the space's checks
         if ($booking->status->isFinal()) {
-            [, $moved] = $this->change($id, fn (Booking $current): Booking => $this->corrected($current, $current->movedTo($resourceId, $dto->date, $timeRange)));
+            [, $moved] = $this->changeHolding($dto->handedTo, $id, fn (Booking $current): Booking => $this->corrected($current, $current->movedTo($resourceId, $dto->date, $timeRange)));
 
             return BookingResponseDTO::fromEntity($moved);
         }
@@ -119,7 +119,7 @@ final readonly class BookingService implements BookingServiceInterface
 
         $lockedResourceId = strtolower($resource?->id->value ?? $dto->resourceId);
 
-        [$booking, $moved] = $this->lock->forBooking($booking->userId, $lockedResourceId, fn (): array => $this->change($id, function (Booking $current) use ($dto, $resourceId, $timeRange): Booking {
+        [$booking, $moved] = $this->lock->forBooking($booking->userId, $lockedResourceId, fn (): array => $this->changeHolding($dto->handedTo, $id, function (Booking $current) use ($dto, $resourceId, $timeRange): Booking {
             $moved = $current->movedTo($resourceId, $dto->date, $timeRange);
 
             // Finished while this waited (cancelled with its account, say): it takes up no slot
@@ -336,16 +336,37 @@ final readonly class BookingService implements BookingServiceInterface
      * bring back what an erasure took away, or undo what somebody else just did.
      *
      * @param  Closure(Booking): void  $transition
+     * @param  MoveBookingDTO|null  $correction  where and when it really was, for the transition to look at
      */
-    private function transition(string $bookingId, Closure $transition): Booking
+    private function transition(string $bookingId, Closure $transition, ?MoveBookingDTO $correction = null): Booking
     {
-        [, $booking] = $this->change(BookingId::fromString($bookingId), static function (Booking $booking) use ($transition): Booking {
+        [, $booking] = $this->change(BookingId::fromString($bookingId), static function (Booking $booking) use ($transition, $correction): Booking {
+            if ($correction instanceof MoveBookingDTO) {
+                $booking = $booking->movedTo(BookableResourceId::fromString($correction->resourceId), $correction->date, TimeRange::written($correction->startTime, $correction->endTime));
+            }
+
             $transition($booking);
 
             return $booking;
         });
 
         return $booking;
+    }
+
+    /**
+     * @param  string|null  $userId  an account to hold before the booking, in the order an erasure takes them
+     * @param  Closure(Booking): Booking  $change
+     * @return array{Booking, Booking}
+     */
+    private function changeHolding(?string $userId, BookingId $id, Closure $change): array
+    {
+        return DB::transaction(function () use ($userId, $id, $change): array {
+            if ($userId !== null) {
+                $this->accounts->hold($userId);
+            }
+
+            return $this->change($id, $change);
+        });
     }
 
     /**
@@ -400,20 +421,20 @@ final readonly class BookingService implements BookingServiceInterface
         return BookingResponseDTO::fromEntity($booking);
     }
 
-    public function markCompleted(string $bookingId): BookingResponseDTO
+    public function markCompleted(string $bookingId, ?MoveBookingDTO $correction = null): BookingResponseDTO
     {
         $timezone = $this->settingsReader->getDateTimeZone();
-        $booking = $this->transition($bookingId, static fn (Booking $booking) => $booking->markCompleted(CarbonImmutable::now($timezone), $timezone));
+        $booking = $this->transition($bookingId, static fn (Booking $booking) => $booking->markCompleted(CarbonImmutable::now($timezone), $timezone), $correction);
 
         BookingCompleted::dispatch($booking->id->value, $booking->userId);
 
         return BookingResponseDTO::fromEntity($booking);
     }
 
-    public function markNoShow(string $bookingId): BookingResponseDTO
+    public function markNoShow(string $bookingId, ?MoveBookingDTO $correction = null): BookingResponseDTO
     {
         $timezone = $this->settingsReader->getDateTimeZone();
-        $booking = $this->transition($bookingId, static fn (Booking $booking) => $booking->markNoShow(CarbonImmutable::now($timezone), $timezone));
+        $booking = $this->transition($bookingId, static fn (Booking $booking) => $booking->markNoShow(CarbonImmutable::now($timezone), $timezone), $correction);
 
         BookingNoShow::dispatch($booking->id->value, $booking->userId);
 

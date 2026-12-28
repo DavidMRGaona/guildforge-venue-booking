@@ -14,5 +14,7 @@ final readonly class MoveBookingDTO
         public string $endTime,
         // Whether whoever made the booking is mailed about the move (the settings may still say no)
         public bool $notifyOwner = true,
+        // Somebody else it is handed to in the same save: held before the booking, as an erasure does
+        public ?string $handedTo = null,
     ) {}
 }

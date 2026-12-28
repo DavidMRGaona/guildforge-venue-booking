@@ -9,8 +9,10 @@ use DomainException;
 use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
+use Filament\Support\Exceptions\Halt;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
 use Livewire\Attributes\Locked;
@@ -19,7 +21,6 @@ use Modules\VenueBookings\Application\DTOs\MoveBookingDTO;
 use Modules\VenueBookings\Application\Services\BookingFieldConfigServiceInterface;
 use Modules\VenueBookings\Application\Services\BookingServiceInterface;
 use Modules\VenueBookings\Domain\Enums\BookingStatus;
-use Modules\VenueBookings\Domain\Exceptions\AccountUnavailableException;
 use Modules\VenueBookings\Domain\Exceptions\BookingNotEndedException;
 use Modules\VenueBookings\Domain\Exceptions\BookingNotStartedException;
 use Modules\VenueBookings\Domain\Exceptions\InvalidStatusTransitionException;
@@ -36,8 +37,8 @@ final class EditBooking extends EditRecord
 
     protected static string $resource = BookingResource::class;
 
-    // BookingService saves a move under its lock; a transaction around it would commit after
-    // the lock is released, and another request could miss the move in its overlap check
+    // handleRecordUpdate() has its own: Filament's would commit what was saved before a refusal
+    // that stops the page (Halt)
     protected ?bool $hasDatabaseTransactions = false;
 
     /**
@@ -130,47 +131,18 @@ final class EditBooking extends EditRecord
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
         /** @var BookingModel $record */
-        // Before anything is saved or told: a booking refused to an account that is gone stays as it was
-        try {
-            app(BookingEditor::class)->assertCanBeHandedOver($data, $this->filledFor);
-        } catch (AccountUnavailableException $exception) {
-            $this->refuse($exception);
-        }
-
-        // Moved first, so a refused move leaves the booking as it was
-        if ($this->movesBooking($record, $data)) {
-            try {
-                app(BookingServiceInterface::class)->moveBookingAsStaff(new MoveBookingDTO(
-                    bookingId: $record->id,
-                    resourceId: (string) $data['resource_id'],
-                    date: (string) $data['date'],
-                    startTime: (string) $data['start_time'],
-                    endTime: (string) $data['end_time'],
-                    notifyOwner: (bool) ($data['notify_owner'] ?? true),
-                ));
-            } catch (DomainException|InvalidArgumentException $exception) {
-                $this->refuse($exception);
-            }
-
-            $record->refresh();
-        }
-
-        unset($data['resource_id'], $data['date'], $data['start_time'], $data['end_time'], $data['notify_owner']);
-
-        $newStatusValue = $data['status'] ?? null;
         $oldStatus = $record->status;
-        $newStatus = $newStatusValue !== null ? BookingStatus::from($newStatusValue) : $oldStatus;
+        $newStatus = isset($data['status']) ? BookingStatus::from($data['status']) : $oldStatus;
 
         if ($oldStatus !== $newStatus) {
             // The status select only offers these to users who may apply them; a crafted request must not
-            $ability = match ($newStatus) {
+            Gate::authorize(match ($newStatus) {
                 BookingStatus::Confirmed => 'confirm',
                 BookingStatus::Cancelled => 'cancel',
                 BookingStatus::Rejected => 'reject',
                 BookingStatus::NoShow => 'markNoShow',
                 default => 'update',
-            };
-            Gate::authorize($ability, $record);
+            }, $record);
 
             // Only a cancellation or a rejection takes the reason
             if (! in_array($newStatus, [BookingStatus::Cancelled, BookingStatus::Rejected], true)) {
@@ -178,59 +150,83 @@ final class EditBooking extends EditRecord
             }
         }
 
-        // Before the status, so the reason that goes with it is the one that may be kept
         try {
-            app(BookingEditor::class)->save($record, $data, $this->filledFor, $this->emptiedFor);
-        } catch (AccountUnavailableException $exception) {
+            // The move, the rest and the status, all or nothing: whatever is refused, the booking stays as it
+            // was, and nobody is told until all of it is saved
+            DB::transaction(fn () => $this->saveTogether($record, $data, $oldStatus === $newStatus ? null : $newStatus));
+        } catch (DomainException|InvalidArgumentException $exception) {
+            // As it is stored, without what was undone
+            $record->refresh();
+
+            $this->refuseChange($exception, $oldStatus !== $newStatus);
+        }
+
+        return $record->refresh();
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  BookingStatus|null  $newStatus  null when it does not change
+     */
+    private function saveTogether(BookingModel $record, array $data, ?BookingStatus $newStatus): void
+    {
+        $service = app(BookingServiceInterface::class);
+        $editor = app(BookingEditor::class);
+
+        $move = $this->movesBooking($record, $data) ? new MoveBookingDTO(
+            bookingId: $record->id,
+            resourceId: (string) $data['resource_id'],
+            date: (string) $data['date'],
+            startTime: (string) $data['start_time'],
+            endTime: (string) $data['end_time'],
+            notifyOwner: (bool) ($data['notify_owner'] ?? true),
+            handedTo: $editor->personChosen($data, $this->filledFor),
+        ) : null;
+
+        // Finished with other times, it is not moved but corrected, as it could be right afterwards
+        $correction = in_array($newStatus, [BookingStatus::Completed, BookingStatus::NoShow], true) ? $move : null;
+
+        if ($move instanceof MoveBookingDTO && ! $correction instanceof MoveBookingDTO) {
+            $service->moveBookingAsStaff($move);
+            $record->refresh();
+        }
+
+        unset($data['resource_id'], $data['date'], $data['start_time'], $data['end_time'], $data['notify_owner']);
+
+        // Before the status, so the reason that goes with it is the one that may be kept
+        $editor->save($record, $data, $this->filledFor, $this->emptiedFor);
+
+        match ($newStatus) {
+            BookingStatus::Confirmed => $service->confirmBooking($record->id),
+            BookingStatus::Cancelled => $service->cancelBookingAsStaff(new CancelBookingDTO(
+                bookingId: $record->id,
+                userId: (string) Auth::id(),
+                reason: $record->cancellation_reason,
+            )),
+            BookingStatus::Rejected => $service->rejectBooking($record->id, $record->cancellation_reason),
+            BookingStatus::Completed => $service->markCompleted($record->id, $correction),
+            BookingStatus::NoShow => $service->markNoShow($record->id, $correction),
+            default => null,
+        };
+    }
+
+    /** A status that cannot be is told on its own; anything else, on its field */
+    private function refuseChange(DomainException|InvalidArgumentException $exception, bool $changesStatus): never
+    {
+        $key = $changesStatus ? match (true) {
+            $exception instanceof BookingNotEndedException => 'booking_not_ended',
+            $exception instanceof BookingNotStartedException => 'booking_not_started',
+            $exception instanceof InvalidStatusTransitionException => 'invalid_transition',
+            default => null,
+        } : null;
+
+        if ($key === null) {
             $this->refuse($exception);
         }
 
-        if ($oldStatus !== $newStatus) {
-            try {
-                $service = app(BookingServiceInterface::class);
+        Notification::make()->title(__("venue-bookings::messages.notifications.{$key}"))->danger()->send();
 
-                match ($newStatus) {
-                    BookingStatus::Confirmed => $service->confirmBooking($record->id),
-                    BookingStatus::Cancelled => $service->cancelBookingAsStaff(new CancelBookingDTO(
-                        bookingId: $record->id,
-                        userId: (string) Auth::id(),
-                        reason: $record->cancellation_reason,
-                    )),
-                    BookingStatus::Rejected => $service->rejectBooking(
-                        $record->id,
-                        $record->cancellation_reason,
-                    ),
-                    BookingStatus::Completed => $service->markCompleted($record->id),
-                    BookingStatus::NoShow => $service->markNoShow($record->id),
-                    default => null,
-                };
-
-                $record->refresh();
-            } catch (BookingNotEndedException) {
-                Notification::make()
-                    ->title(__('venue-bookings::messages.notifications.booking_not_ended'))
-                    ->danger()
-                    ->send();
-
-                $this->halt();
-            } catch (BookingNotStartedException) {
-                Notification::make()
-                    ->title(__('venue-bookings::messages.notifications.booking_not_started'))
-                    ->danger()
-                    ->send();
-
-                $this->halt();
-            } catch (InvalidStatusTransitionException) {
-                Notification::make()
-                    ->title(__('venue-bookings::messages.notifications.invalid_transition'))
-                    ->danger()
-                    ->send();
-
-                $this->halt();
-            }
-        }
-
-        return $record;
+        throw new Halt;
     }
 
     /**

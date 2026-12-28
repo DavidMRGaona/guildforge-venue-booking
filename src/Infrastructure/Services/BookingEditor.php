@@ -19,24 +19,6 @@ final readonly class BookingEditor
     public function __construct(private BookingAccountInterface $accounts) {}
 
     /**
-     * Whether the person chosen can have the booking, asked before anything else of the page is
-     * saved. It waits for an erasure under way; save() asks again.
-     *
-     * @param  array<string, mixed>  $data
-     * @param  string  $filledFor  whoever had the booking when the page was filled
-     *
-     * @throws AccountUnavailableException
-     */
-    public function assertCanBeHandedOver(array $data, string $filledFor): void
-    {
-        $person = $this->personChosen($data, $filledFor);
-
-        if ($person !== null) {
-            DB::transaction(fn () => $this->accounts->hold($person));
-        }
-    }
-
-    /**
      * @param  array<string, mixed>  $data
      * @param  string|null  $filledFor  whoever had the booking when the page was filled; null for
      *                                  whoever $booking says
@@ -83,9 +65,13 @@ final readonly class BookingEditor
     }
 
     /**
+     * Whom the page hands the booking to, if it does. Whoever moves it in the same save holds their
+     * account before the booking (MoveBookingDTO::$handedTo).
+     *
      * @param  array<string, mixed>  $data
+     * @param  string  $filledFor  whoever had the booking when the page was filled
      */
-    private function personChosen(array $data, string $filledFor): ?string
+    public function personChosen(array $data, string $filledFor): ?string
     {
         $person = $data['user_id'] ?? null;
 
